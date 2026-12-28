@@ -7910,22 +7910,15 @@ async function firebaseTransport(kind){
   } else {
     const snap=await get(ref(db,`rooms/${MP.room}/metadata`));
     if(!snap.exists()) throw new Error('Room not found. Check the code and try again 🌷');
-    /* claim a slot atomically: max 2 players, character not taken */
-    const res=await runTransaction(ref(db,`rooms/${MP.room}/players`),players=>{
-      players=players||{};
-      const ids=Object.keys(players).filter(id=>id!==myUid);
-      if(ids.length>=2) return;                       // full -> abort
-      if(ids.some(id=>players[id].character===MP.character)) return; // taken -> abort
-      players[myUid]={character:MP.character,connected:true,lastSeen:Date.now()};
-      return players;
-    });
-    if(!res.committed){
-      const p=(await get(ref(db,`rooms/${MP.room}/players`))).val()||{};
-      const taken=Object.values(p).some(x=>x.character===MP.character);
-      throw new Error(taken
-        ? charName(MP.character)+' is already taken in this garden 🌷'
-        : 'This garden is already full (2 players) 🌷');
-    }
+    /* join by writing own player node (rules allow own-node write);
+       then verify max 2 players and character not taken, else leave */
+    await set(meRef,{character:MP.character,connected:true,lastSeen:serverTimestamp()});
+    const p=(await get(ref(db,`rooms/${MP.room}/players`))).val()||{};
+    const others=Object.entries(p).filter(([id])=>id!==myUid);
+    if(others.length>=2){ await remove(meRef).catch(()=>{});
+      throw new Error('This garden is already full (2 players) 🌷'); }
+    if(others.some(([,x])=>x.character===MP.character)){ await remove(meRef).catch(()=>{});
+      throw new Error(charName(MP.character)+' is already taken in this garden 🌷'); }
   }
   onDisconnect(meRef).update({connected:false,lastSeen:serverTimestamp()});
   onDisconnect(ref(db,`rooms/${MP.room}/presence/${myUid}`)).set({online:false,lastSeen:serverTimestamp()});
