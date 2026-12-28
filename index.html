@@ -7903,10 +7903,10 @@ async function firebaseTransport(kind){
     leave(){ remove(meRef).catch(()=>{}); T.unsubs.forEach(u=>{try{u()}catch(e){}}); }
   };
   if(kind==='create'){
-    const snap=await get(roomRef);
+    const snap=await get(ref(db,`rooms/${MP.room}/metadata`));
     if(snap.exists()) throw new Error('That room code is taken, try creating again.');
-    await set(roomRef,{ metadata:{createdAt:serverTimestamp(),hostId:myUid,status:'open',lastActivity:serverTimestamp()},
-      players:{[myUid]:{character:MP.character,connected:true,lastSeen:serverTimestamp()}} });
+    await set(ref(db,`rooms/${MP.room}/metadata`),{createdAt:serverTimestamp(),hostId:myUid,status:'open',lastActivity:serverTimestamp()});
+    await set(meRef,{character:MP.character,connected:true,lastSeen:serverTimestamp()});
   } else {
     const snap=await get(ref(db,`rooms/${MP.room}/metadata`));
     if(!snap.exists()) throw new Error('Room not found. Check the code and try again 🌷');
