@@ -415,8 +415,8 @@ AU.ct-=dt;if(AU.ct<0){AU.ct=.6+rnd();if(C.n>.5&&wxr<.5)for(let k=0;k<3;k++)tone(
 $('mus').onclick=e=>{AU.on=!AU.on;e.target.textContent=AU.on?'♪ Music':'♪ Off';audioVol()};$('sfx').onclick=e=>{AU.sfon=!AU.sfon;e.target.textContent=AU.sfon?'Sound':'Muted';audioVol()};$('vol').oninput=e=>{AU.vol=+e.target.value;audioVol()};
 document.addEventListener('visibilitychange',()=>{if(AU.x)document.hidden?AU.x.suspend():AU.x.resume()});addEventListener('pagehide',()=>{clearInterval(AU.timer);if(AU.x)AU.x.close()});
 // ---- interactions
-function throwTreat(){if(I.st!=0||I.cb>0||c.mode==2)return;X.tx=g.x+Math.sin(g.rot)*1.7;X.tz=g.z+Math.cos(g.rot)*1.7;treatM.position.set(X.tx,H(X.tx,X.tz)+.06,X.tz);treatM.visible=true;c.mode=2;X.eat=0;X.toss=.5;c.slp=false;meow()}
-function callCat(){if(I.cb>0)return;c.call=3;c.slp=false;if(c.mode==1)c.mode=0;c.ez=1;meow()}
+function throwTreat(){if(I.st!=0||I.cb>0||c.mode==2)return;if(window.MPClaimCat)MPClaimCat();X.tx=g.x+Math.sin(g.rot)*1.7;X.tz=g.z+Math.cos(g.rot)*1.7;treatM.position.set(X.tx,H(X.tx,X.tz)+.06,X.tz);treatM.visible=true;c.mode=2;X.eat=0;X.toss=.5;c.slp=false;meow()}
+function callCat(){if(I.cb>0)return;if(window.MPClaimCat)MPClaimCat();c.call=3;c.slp=false;if(c.mode==1)c.mode=0;c.ez=1;meow()}
 // ---- per-frame world update
 const GRY=new T.Color(0x8a90a8),wnd=()=>.5+.5*Math.sin(t*.3);let birdT=8,chT=6;
 function wxStep(dt){wxv+=(([0,.6,1][wx])-wxv)*Math.min(1,dt*.8);wxr+=((wx==2?1:0)-wxr)*Math.min(1,dt*1.2);hemi.intensity*=1-.25*wxv;dl.intensity*=1-.7*wxv;scene.fog.far=420-250*wxv;skyMat.uniforms.uK.value=wxv;scene.fog.color.lerp(GRY,.5*wxv*(1-C.n*.8));
@@ -448,7 +448,7 @@ const I={st:0,ph:0,t:0,b:0,cb:0,wp:0,wr:0,near:false,hs:0,gx:0,gz:0};let cYaw=0,
 const bind=(k,f)=>addEventListener('keydown',e=>{if(started&&!LOCK&&k.includes(e.code))f(e)});
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 bind(['KeyQ'],()=>{if(I.st==0)g.wave=2.2});bind(['KeyE'],()=>{if(I.st==0)g.sitOn=!g.sitOn});bind(['KeyF'],()=>petCat());bind(['KeyG'],()=>toggleHold());bind(['KeyT'],()=>throwTreat());bind(['KeyC'],()=>callCat());bind(['KeyP'],()=>photoToggle());bind(['Escape'],()=>photoToggle(false));
-function petCat(){if(LOCK||photo||Math.hypot(c.x-g.x,c.z-g.z)>3.5)return;
+function petCat(){if(LOCK||photo||Math.hypot(c.x-g.x,c.z-g.z)>3.5)return;if(window.MPClaimCat)MPClaimCat();
 if(I.st==3){c.pet=1.6;for(let i=0;i<4;i++)heart(false,c.x+rnd()*.4-.2,1.1+rnd()*.3,c.z+rnd()*.4-.2);return}
 if(I.st!=0)return;g.sitOn=false;I.st=1;I.t=0;I.hs=0;I.near=false}
 function toggleHold(){if(I.st==3){I.st=4;I.gx=g.x+Math.sin(g.rot)*.6;I.gz=g.z+Math.cos(g.rot)*.6;c.x=I.gx;c.z=I.gz;c.rot=g.rot;return}
@@ -479,7 +479,7 @@ const jb=$('joy'),jk=$('knob');let jid=null;
 function mv(e){const r=jb.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy.x=dx;joy.z=-dy;jk.style.transform=`translate(${dx*34}px,${dy*34}px)`}
 jb.addEventListener('pointerdown',e=>{jid=e.pointerId;jb.setPointerCapture(e.pointerId);mv(e)});jb.addEventListener('pointermove',e=>{if(e.pointerId===jid)mv(e)});
 const jup=e=>{if(e.pointerId===jid){jid=null;joy.x=joy.z=0;jk.style.transform='none'}};jb.addEventListener('pointerup',jup);jb.addEventListener('pointercancel',jup);
-$('go').onclick=()=>{started=true;audioStart();$('intro').style.opacity=0;$('intro').style.pointerEvents='none';setTimeout(()=>$('intro').remove(),1300)};
+$('go').onclick=()=>{started=true;audioStart();const _i=$('intro');if(_i){_i.style.opacity=0;_i.style.pointerEvents='none';setTimeout(()=>_i.remove(),1300)}};
 let rzp=0;addEventListener('resize',()=>{if(rzp)return;rzp=requestAnimationFrame(()=>{rzp=0;R.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth*pr,innerHeight*pr);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()})});
 // ---- haze, girl light, bloom
 const HZC=new T.Color(0x7a4cd0),hz={uT:U.t,uA:{value:.1},uCol:{value:new T.Color(0x6a5ad0)}};
@@ -743,8 +743,8 @@ const HL=[
 {id:'pal0',w:5,ok:()=>FD()>=2&&FD()<3&&!PG.met,t:'One more treasure... and then, perhaps, someone beneath a tree in the garden.'},
 {id:'pal1',w:6,ok:()=>FD()>=3&&!PG.met,t:'I wonder what might be hiding near the old tree? Listen for a gentle sound.'},
 {id:'pal2',w:5,ok:()=>PG.met&&!A('plisten'),t:'Pallav might enjoy playing his guitar if you visit his favourite tree.'},
-{id:'pal3',w:4,ok:()=>PG.met&&!A('ptalk')&&D2(PS.x,PS.z,g.x,g.z)<5,t:'Stand close to Pallav and choose Talk (V).'},
-{id:'pal4',w:3,ok:()=>PG.met&&A('ptalk')&&!A('phold'),t:'Pallav might enjoy a walk. Stand beside him and choose Follow me (Z), then Hold hands (B).'},
+{id:'pal3',w:4,ok:()=>!(window.MP&&MP.active)&&PG.met&&!A('ptalk')&&D2(PS.x,PS.z,g.x,g.z)<5,t:'Stand close to Pallav and choose Talk (V).'},
+{id:'pal4',w:3,ok:()=>!(window.MP&&MP.active)&&PG.met&&A('ptalk')&&!A('phold'),t:'Pallav might enjoy a walk. Stand beside him and choose Follow me (Z), then Hold hands (B).'},
 {id:'pal5',w:3,ok:()=>PG.met&&!A('psit')&&nearBN()<5,t:'The bench looks lovely. Sit (E) there with the cat beside you.'},
 {id:'pal6',w:3,ok:()=>A('psit')&&!A('pstars')&&C.n>.7,t:'The sky looks beautiful tonight. Sit together at a campfire and look up.'},
 {id:'bench',w:2,ok:()=>!A('bench')&&nearBN()<8,t:'The bench near the stepping stones is waiting. Press E beside it.'},
@@ -878,14 +878,14 @@ const TL=[{id:'hi',ok:()=>1,t:'Hi Bini. I was just playing something quiet.'},{i
 {id:'rain',ok:()=>wxr>.4,t:'Rain on the leaves is the best accompaniment.'},{id:'sun',ok:()=>C.n<.3,t:'Golden hour. My favourite time to play.'},{id:'tw',ok:()=>C.n>=.3&&C.n<=.7,t:'Twilight always makes me want to play something slow.'},
 {id:'tre',ok:()=>FD()>=5,t:'You have found so many little treasures. The garden likes you.'},{id:'bin',ok:()=>PG.talks>=3,t:'Thank you for coming to find me. I did not expect anyone.'},{id:'pho',ok:()=>A('photo'),t:'We should take a photo together sometime.'}];
 const used={};
-function talk(){if(!PL.visible||FM.on||I.st!=0)return;const d=D2(PS.x,PS.z,g.x,g.z);if(d>4.5)return;
+function talk(){if(window.MP&&MP.active)return;if(!PL.visible||FM.on||I.st!=0)return;const d=D2(PS.x,PS.z,g.x,g.z);if(d>4.5)return;
 if(PS.st==1){stand(false)}PS.talkT=3;
 let L=TL.filter(l=>l.ok()&&!used[l.id]);if(!L.length){for(const k in used)delete used[k];L=TL.filter(l=>l.ok())}const l=L[(Math.random()*L.length)|0];used[l.id]=1;
 say('Pallav',l.t,4600);PG.talks++;mark();heart(false,PS.x,1.9,PS.z);done('ptalk');
 if(PG.talks>=6&&done('pmem'))mem('pmem','Pallav told Bini about the melody he is still naming. It felt like being let in on a secret.')}
 
 /* ---- friendship actions ---- */
-const canAct=()=>PL.visible&&PG.met&&!FM.on&&I.st==0&&D2(PS.x,PS.z,g.x,g.z)<4.5;
+const canAct=()=>!(window.MP&&MP.active)&&PL.visible&&PG.met&&!FM.on&&I.st==0&&D2(PS.x,PS.z,g.x,g.z)<4.5;
 function toggleFollow(){if(!canAct()||PS.st>=5&&PS.st!=7&&PS.st!=4)return;if(PS.st==3||PS.st==4){stand(false);say('Pallav','I will wait here.',2600)}else{stand(true);say('Pallav','Lead the way.',2600)}}
 function toggleHold(){if(!canAct()||g.sitOn)return;if(PS.st==4){PS.st=3;PS.fol=true;PAIR=0;return}
 if(D2(PS.x,PS.z,g.x,g.z)>3.4)return;PS.play=false;PS.st=4;PS.fol=true;g.face=null;heart(false,(g.x+PS.x)/2,1.5,(g.z+PS.z)/2)}
@@ -990,7 +990,7 @@ if(m>1){x/=m;y/=m}arrE.style.display='block';arrE.style.left=((x*.5+.5)*innerWid
 let prSig='';
 function prompts(){const L=[];
 if(!LOCK&&started&&!photo&&I.st==0&&!FM.on){
- if(PL.visible&&PG.met){const d=D2(PS.x,PS.z,g.x,g.z);if(d<4.5){L.push(['Talk (V)',talk]);if(!g.sitOn){L.push([PS.st==4?'Let go (B)':'Hold hands (B)',toggleHold]);if(PS.st<5||PS.st==7)L.push([(PS.st==3||PS.st==4)?'Stay here (Z)':'Follow me (Z)',toggleFollow])}
+ if(PL.visible&&PG.met&&!(window.MP&&MP.active)){const d=D2(PS.x,PS.z,g.x,g.z);if(d<4.5){L.push(['Talk (V)',talk]);if(!g.sitOn){L.push([PS.st==4?'Let go (B)':'Hold hands (B)',toggleHold]);if(PS.st<5||PS.st==7)L.push([(PS.st==3||PS.st==4)?'Stay here (Z)':'Follow me (Z)',toggleFollow])}
   if(!g.sitOn&&PS.st!=4)L.push(['Sit with cat (E)',()=>{g.sitOn=true}])}}
  const cd=nearCat();if(cd<3.2&&!g.sitOn){L.push(['Pet the cat (F)',()=>petCat()]);L.push(['Give a treat (T)',()=>throwTreat()])}
  if(nearBN()<2.6&&!g.sitOn)L.push(['Sit on bench (E)',()=>{g.x=BN.x;g.z=BN.z;g.sitOn=true}]);
@@ -1077,7 +1077,7 @@ if(LIE.k>.01){const th=-1.4*LIE.k;gb.rotation.x=th;gb.position.z=-.42*Math.sin(t
 /* ---- wish lanterns (pooled sprites) ---- */
 const LCOL=[0xffb860,0xffd98a,0xffb59a,0xe89ab8,0x9cc8ff,0xa8e0d8],LHG=merge([[BX,bm(0,-.17,0,.2,.04,.2)],[BX,bm(0,.17,0,.22,.04,.22)],...[[-.09,-.09],[.09,-.09],[-.09,.09],[.09,.09]].map(a=>[BX,bm(a[0],0,a[1],.025,.34,.025)])]);
 const LN=[];for(let i=0;i<10;i++){const h=new T.Mesh(LHG,new T.MeshBasicMaterial({color:0x6a4a34,transparent:true,opacity:0,depthWrite:false}));h.visible=false;scene.add(h);const s=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xffb860,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));s.scale.set(.9,.9,1);s.visible=false;scene.add(s);LN.push({s,h,on:false,life:0,ph:0,x:0,y:0,z:0})}
-function release(w){const l=LN.find(q=>!q.on);if(!l){say('Bini','Let the others drift away first.',3000);return}l.on=true;l.life=0;l.ph=rn()*6;l.x=g.x+Math.sin(g.rot)*1+Math.cos(g.rot)*.3;l.z=g.z+Math.cos(g.rot)*1-Math.sin(g.rot)*.3;l.y=g.y+1.3;l.s.visible=true;l.s.material.color.setHex(LCOL[(rn()*LCOL.length)|0]);l.h.visible=true;if(window.BG&&BG.attachWish)BG.attachWish(l,w);
+function release(w){if(window.MPEvent)MPEvent('lantern',{x:g.x,z:g.z,rot:g.rot,wish:String(w||'')});const l=LN.find(q=>!q.on);if(!l){say('Bini','Let the others drift away first.',3000);return}l.on=true;l.life=0;l.ph=rn()*6;l.x=g.x+Math.sin(g.rot)*1+Math.cos(g.rot)*.3;l.z=g.z+Math.cos(g.rot)*1-Math.sin(g.rot)*.3;l.y=g.y+1.3;l.s.visible=true;l.s.material.color.setHex(LCOL[(rn()*LCOL.length)|0]);l.h.visible=true;if(window.BG&&BG.attachWish)BG.attachWish(l,w);
  if(done('lantern'))mem('lantern','Bini sent a lantern into the sky with a wish for '+w.toLowerCase()+'.');say('Bini','Go on, little light...',3500);chime()}
 function lanStep(dt){for(const l of LN)if(l.on){l.life+=dt;l.y+=dt*.55;l.x+=Math.sin(t*.5+l.ph)*dt*.25;const o=Math.min(1,l.life)*(l.life>30?Math.max(0,1-(l.life-30)/6):1);l.s.position.set(l.x,l.y,l.z);l.h.position.set(l.x,l.y,l.z);l.h.material.opacity=o*.95;l.s.material.opacity=o*(.75+.25*Math.sin(t*3+l.ph));if(window.BG&&BG.wishStep)BG.wishStep(l,o);if(l.life>36){l.on=false;l.s.visible=false;l.h.visible=false;if(window.BG&&BG.dropTag)BG.dropTag(l)}}}
 /* ---- bubbles (pooled), pop by tap or by walking into them ---- */
@@ -1126,6 +1126,7 @@ window.BG.extraActions=()=>{const L=[];if(!started||photo)return L;
  if(MET.on&&C.n>.85&&!MET.wish)L.push(['🌠 Make a wish',()=>{wishFor=w=>{MET.wish=true;if(done('wish'))mem('wish','Bini made a wish on a shooting star: '+w.toLowerCase()+'.');say('Bini','I made a wish...',3500);chime()};sig='';renderBar()}]);
  if(I.st==0&&nearCat()<3.2&&!g.sitOn){L.push(['🐱 Pet the cat (F)',()=>petCat()]);L.push(['🐱 Give a treat (T)',()=>throwTreat()])}
  return L};
+window.BG.lanternRelease=release;
 window.BG.releaseLantern=()=>{if(C.n<=.3){say('Bini','Lanterns glow best at twilight or night — tap Twilight or Night below, then Release a lantern.',4500);return false}wishFor=release;sig='';renderBar();return true};
 window.BG.lanternNight=()=>C.n>.3;
 window.BG.AUR=AUR;window.BG.MET=MET;window.BG.LIE=LIE;window.BG.BU=BU;window.BG.pop=pop;window.BG.bubN=()=>bubN;
@@ -3207,6 +3208,7 @@ function release(){
  if(!b){if(B.say)B.say('Bini','Let the little boats drift away first.',3000);
   return false}
  cool=2.5;b.on=true;b.age=0;b.fade=0;b.trailT=0;b.riseT=0;
+ if(window.MPEvent)MPEvent('boat',{x:g.x,z:g.z,rot:g.rot});
  b.pond=nw.pond;
  if(b.pond){b.life=30;
   b.ang=Math.atan2(g.z-PD.z,g.x-PD.x);
@@ -4414,6 +4416,7 @@ function launch(from,x,y,z,tx,ty,tz){
  return b;
 }
 function startFight(){
+ if(window.MP&&MP.active)return false;
  if(fight||!PG.met||!PL||!PL.visible)return false;
  fight={t:0,phase:'laugh',pt:1.0,next:1.4,idle:0,throws:0,hits:0,strafe:1,away:0};
  if(B.say)B.say('Pallav',saidFight?'Again? Oh, it is ON!':'Oh! It is ON now, Bini!',3600);
@@ -4646,7 +4649,9 @@ function endAim(throwIt){
  updateAimUI();
  if(throwIt&&xmasOn()){
   const h=handPos();
-  launch('bini',h.x,h.y,h.z,tg.x,tg.y,tg.z);
+  const from=(window.MP&&MP.active)?MP.character:'bini';
+  launch(from,h.x,h.y,h.z,tg.x,tg.y,tg.z);
+  if(window.MPEvent)MPEvent('snowball',{x:h.x,y:h.y,z:h.z,tx:tg.x,ty:tg.y,tz:tg.z});
   throwAnim=.45;
   tone('sine',600,900,.12,.02);
   if(fight)fight.idle=0;
@@ -4739,6 +4744,7 @@ addEventListener('keydown',e=>{
 
 /* ---------- Pallav fight AI ---------- */
 function stepFight(dt){
+ if(window.MP&&MP.active){fight=null;return}
  if(!fight)return;
  if(!xmasOn()||!PL||!PL.visible||(B.tandem&&B.tandem.TD&&B.tandem.TD.st!=='parked')||
     (B.balloon&&B.balloon.st&&B.balloon.st!=='parked')||
@@ -5616,9 +5622,9 @@ function nearGuide(){
    if(ss&&ss.biniGift==='opened')near.push('⭐ Bini gift — tap Wear star hairpin + scarf');
    if(ss&&ss.phase==='pause')near.push('🎅 Santa is here on the snow!')}catch(e){}
   try{const bq=B.bouquet&&B.bouquet.state&&B.bouquet.state();
-   if(bq&&bq.pending){if(B.PS&&d(B.PS.x,B.PS.z)<3.6)near.push('🎁 Pallav — tap Surprise from Pallav');
+   if(bq&&bq.pending&&!(window.MP&&MP.active)){if(B.PS&&d(B.PS.x,B.PS.z)<3.6)near.push('🎁 Pallav — tap Surprise from Pallav');
     else near.push('🎁 Pallav has a surprise for Bini — go meet him!')}}catch(e){}
-  if(B.PS&&B.PG&&B.PG.met&&d(B.PS.x,B.PS.z)<4.5)near.push('💛 Pallav — tap Talk / Hold hands / Follow me');
+  if(B.PS&&B.PG&&B.PG.met&&!(window.MP&&MP.active)&&d(B.PS.x,B.PS.z)<4.5)near.push('💛 Pallav — tap Talk / Hold hands / Follow me');
   try{if(typeof c!=='undefined'&&d(c.x,c.z)<3.2)near.push('🐱 Cat — tap her, or ✨ Actions for pet / treat')}catch(e){}
   if(near.length)return '👉 Near: '+near.join('  ·  ');
  }catch(e){}
@@ -7463,7 +7469,7 @@ const PB=B.PL?B.PL.children[0]:null;
 const _pG=PB?PB.children.filter(o=>o.isGroup):[];
 const PHD=_pG[0],pAL=_pG[1],pAR=_pG[2],pLL=_pG[3],pLR=_pG[4];
 const xmas=()=>!!(B.christmas&&B.christmas.on&&B.christmas.on());
-const pending=()=>xmas()&&!!(B.PG&&B.PG.met)&&!received&&phase==='idle';
+const pending=()=>!(window.MP&&MP.active)&&xmas()&&!!(B.PG&&B.PG.met)&&!received&&phase==='idle';
 const distP=()=>PS?Math.hypot(g.x-PS.x,g.z-PS.z):99;
 const near=()=>pending()&&B.PL&&B.PL.visible&&distP()<3.6&&!g.sitOn&&
  !(B.tandem&&B.tandem.TD&&B.tandem.TD.st!=='parked')&&
@@ -7635,7 +7641,7 @@ if(/[?&]bouquet=/.test(q)){started=true;
      Pallav's AI is parked (PS.st=8) while multiplayer is active.
      ============================================================ -->
 <style>
-#mpui{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:radial-gradient(rgba(10,26,74,.82),rgba(2,4,12,.94));padding:18px;box-sizing:border-box;font-family:'Cormorant Garamond',Georgia,serif;color:#fff;text-align:center}
+#mpui{position:fixed;inset:0;z-index:250;display:flex;align-items:center;justify-content:center;background:radial-gradient(rgba(10,26,74,.82),rgba(2,4,12,.94));padding:18px;box-sizing:border-box;font-family:'Cormorant Garamond',Georgia,serif;color:#fff;text-align:center}
 #mpcard{max-width:440px;width:100%;background:rgba(30,14,40,.55);border:1px solid rgba(255,182,213,.45);border-radius:24px;padding:26px 24px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 50px #000a}
 #mpcard h2{font-size:34px;font-weight:500;font-style:italic;margin:0 0 4px}
 #mpcard p{font-size:18px;opacity:.88;margin:6px 0}
@@ -7673,7 +7679,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "375209922952",
   appId: "1:375209922952:web:fab305656edd3488cfea3d"
 };
-const MP_UPDATE_HZ = 12;               // movement updates/sec (10-15 sane)
+const MP_UPDATE_HZ = 18;               // movement updates/sec (10-15 sane)
 const qs = new URLSearchParams(location.search);
 const LOCAL_TEST = qs.get('mp') === 'local';   // ?mp=local two-tab test transport
 const $id = i => document.getElementById(i);
@@ -7688,7 +7694,9 @@ const MP = {
   seq:0, lastSeq:-1, sendT:0, lastSent:'',
   remote:{x:2.5,z:1.5,y:0,rot:0,v:0,sit:0,wave:0,anim:'idle'},
   remoteTarget:null, remotePh:0,
-  transport:null, status:'idle'
+  transport:null, status:'idle', starting:false, left:false, remoteId:null,
+  sharedSeq:0, envLast:'', catOwner:false, catTarget:null, catSendT:0,
+  lastEventKey:'', applyingEvent:false, rtc:null, rtcChan:null, rtcIce:[], rtcStarted:false, rtcPendingIce:[], rtcLog:[]
 };
 window.MP = MP;
 /* Pallav model/state live in an earlier module; reach them via BG */
@@ -7754,6 +7762,7 @@ function showMode(){
     if(!/^[A-Z0-9]{6}$/.test(code)) return msg('Enter the 6-letter room code 🌷');
     startTogether('join', sel, code);
   };
+  $id('mpinput').addEventListener('keydown',e=>{ if(e.key==='Enter') $id('mpjoin').click(); });
 }
 function showWaiting(){
   const waitingFor = charName(otherChar(MP.character));
@@ -7792,14 +7801,21 @@ function setStatus(text, color){
   $id('mpdot').style.background=color||'#7be495';
   $id('mpdot').style.boxShadow='0 0 8px '+(color||'#7be495');
 }
-$id('mpleave').onclick=()=>{ try{MP.transport&&MP.transport.leave()}catch(e){} location.reload(); };
+$id('mpleave').onclick=async()=>{ MP.left=true; try{ await Promise.race([MP.transport&&MP.transport.leave(),new Promise(r=>setTimeout(r,1500))]); }catch(e){} location.reload(); };
 
 /* ---------------- entering the garden ---------------- */
 function enterGarden(){
-  MP.active=true; MP.mode='together';
+  if(MP.active) return;
+  MP.active=true; MP.mode='together'; MP.catOwner=!!MP.isHost; MP.envLast='';
+  if(!MP.isHost){ try{ rtcSetup(); }catch(e){} }
+  try{ auto=false; }catch(e){}
   /* spawn local character; g is the local player */
   if(MP.character==='pallav'){ g.x=2.5; g.z=1.5; g.rot=Math.atan2(0-2.5,0-1.5); }
   else { g.x=0; g.z=0; g.rot=Math.atan2(2.5,1.5); }
+  /* camera behind local character, looking toward partner spawn so
+     both characters are in frame at join */
+  try{ const px=MP.character==='pallav'?0:2.5, pz=MP.character==='pallav'?0:1.5;
+    cYaw=Math.atan2(-(px-g.x),-(pz-g.z))+.38; cp=.32; dist=7; }catch(e){}
   g.v=0; g.sitOn=false;
   const rc=otherChar(MP.character);
   MP.remoteChar=rc;
@@ -7822,12 +7838,13 @@ function enterGarden(){
 }
 function onRemoteJoined(){
   MP.remotePresent=true;
+  try{ rtcSetup(); }catch(e){}
   if(MP.active) setStatus(`Together 💞 You are ${charName(MP.character)} · Room ${MP.room}`);
   try{ toast(charName(MP.remoteChar)+' joined the garden 💞'); }catch(e){}
   if(!MP.active) enterGarden();
 }
 function onRemoteLeft(){
-  MP.remotePresent=false; MP.remoteTarget=null;
+  MP.remotePresent=false; MP.remoteTarget=null; MP.lastSeq=-1; MP.remoteId=null; MP.catOwner=true;
   if(MP.active){
     setStatus(`Room ${MP.room} · ${charName(MP.remoteChar)} disconnected — waiting…`,'#ffd54d');
     try{ toast(charName(MP.remoteChar)+' disconnected 🌧 You can keep exploring.'); }catch(e){}
@@ -7836,16 +7853,172 @@ function onRemoteLeft(){
 function onRemoteMove(m){
   if(!m || typeof m.seq!=='number' || m.seq<=MP.lastSeq) return;  // stale
   MP.lastSeq=m.seq;
-  MP.remoteTarget=m;
+  MP.remoteTarget=m; MP.remoteRecvAt=performance.now();
   if(!MP.remotePresent) onRemoteJoined();
 }
 
 /* ---------------- local state -> payload ---------------- */
 function localPayload(){
   const anim = g.sitOn ? 'sit' : (g.wave>0 ? 'wave' : (g.v>5 ? 'run' : (g.v>.5 ? 'walk' : 'idle')));
-  return { x:+g.x.toFixed(2), z:+g.z.toFixed(2), y:+g.y.toFixed(2),
-           rot:+g.rot.toFixed(3), v:+g.v.toFixed(2), anim,
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  return { x:+cl(g.x,-79,79).toFixed(2), z:+cl(g.z,-79,79).toFixed(2), y:+cl(g.y,-4,39).toFixed(2),
+           rot:+Math.atan2(Math.sin(g.rot),Math.cos(g.rot)).toFixed(3), v:+cl(g.v,0,11).toFixed(2), anim,
            seq:++MP.seq, ts:Date.now() };
+}
+
+/* ---------------- shared state: cat, environment, events ---------------- */
+function sendShared(path,data){
+  const payload=Object.assign({by:MP.character,seq:++MP.sharedSeq,ts:Date.now()},data);
+  if(path.indexOf('rtc')!==0&&rtcSend({kind:'shared',path,data:payload})) return;
+  try{ MP.transport&&MP.transport.shared&&MP.transport.shared(path,payload); }catch(e){}
+}
+window.MPEvent=function(type,data){
+  if(!MP.active||MP.applyingEvent) return;
+  sendShared('event',Object.assign({type},data||{}));
+};
+window.MPClaimCat=function(){
+  if(!MP.active) return;
+  if(!MP.catOwner){ MP.catOwner=true; sendShared('event',{type:'catclaim'}); }
+};
+function applyShared(path,d){
+  if(!d||d.by===MP.character) return;
+  if(path.indexOf('rtc')===0){ rtcSignal(path,d); return; }
+  if(path==='env'){
+    try{ auto=false; if(typeof d.mode==='number') setMode(d.mode);
+      if(typeof d.wx==='number'){ wx=d.wx;
+        const b=document.getElementById('wx');
+        if(b) b.textContent='Weather: '+['Clear','Cloudy','Rain'][wx]; }
+      if(typeof d.xmas==='boolean'&&window.BG&&BG.christmas) BG.christmas.set(d.xmas,true);
+      MP.envLast=envKey();
+    }catch(e){}
+  }
+  else if(path==='cat'){ MP.catTarget=d; }
+  else if(path==='event'){
+    const key=d.by+':'+d.seq;
+    if(key===MP.lastEventKey) return; MP.lastEventKey=key;
+    if(d.type==='catclaim'){ MP.catOwner=false; return; }
+    MP.applyingEvent=true;
+    const gx=g.x,gz=g.z,gr=g.rot;
+    try{
+      if(typeof d.x==='number'){ g.x=d.x; g.z=d.z; g.rot=d.rot||0; }
+      if(d.type==='boat'&&window.BG&&BG.paperBoats) BG.paperBoats.release();
+      if(d.type==='lantern'&&window.BG&&BG.lanternRelease) BG.lanternRelease(d.wish||'');
+      if(d.type==='snowball'&&window.BG&&BG.snowball)
+        BG.snowball.launch(d.by,d.x,d.y,d.z,d.tx,d.ty,d.tz);
+    }catch(e){}
+    g.x=gx; g.z=gz; g.rot=gr;
+    MP.applyingEvent=false;
+  }
+}
+function envKey(){
+  let xmas=false; try{ xmas=!!(window.BG&&BG.christmas&&BG.christmas.on()); }catch(e){}
+  return [mode,wx,xmas?1:0].join(',');
+}
+function sharedStep(dt){
+  /* environment: send on local change, host seeds initial state */
+  const ek=envKey();
+  if(ek!==MP.envLast){
+    if(MP.envLast!==''||MP.isHost){
+      const parts=ek.split(',');
+      sendShared('env',{mode:+parts[0],wx:+parts[1],xmas:parts[2]==='1'});
+    }
+    MP.envLast=ek;
+  }
+  /* cat ownership: host owns until partner interacts */
+  MP.catSendT+=dt;
+  if(MP.catOwner&&MP.catSendT>=1/6){
+    MP.catSendT=0;
+    sendShared('cat',{x:+c.x.toFixed(2),z:+c.z.toFixed(2),rot:+c.rot.toFixed(3),
+      mode:c.mode,sit:+c.sit.toFixed(2),pet:c.pet>0?1:0,
+      held:(I.st>=3||(I.st==2&&I.ph==1))?MP.character:''});
+  }
+  if(!MP.catOwner&&MP.catTarget){
+    const d=MP.catTarget,k=Math.min(1,dt*8);
+    if(Math.hypot(d.x-c.x,d.z-c.z)>8){ c.x=d.x; c.z=d.z; }
+    else{ c.x+=(d.x-c.x)*k; c.z+=(d.z-c.z)*k; }
+    c.rot+=da(c.rot,d.rot)*k; c.mode=d.mode||0; c.sit=d.sit||0;
+    if(d.pet) c.pet=Math.max(c.pet,.3);
+    try{ cat.position.set(c.x,H(c.x,c.z)+(c.y||0),c.z); cat.rotation.y=c.rot; }catch(e){}
+  }
+}
+
+/* ---- WebRTC: direct peer channel for movement/shared when it connects;
+   signalling rides the shared-state path; Firebase/BC remains fallback ---- */
+function rtcSend(obj){
+  const ch=MP.rtcChan;
+  if(ch&&ch.readyState==='open'){ try{ ch.send(JSON.stringify(obj)); return true; }catch(e){} }
+  return false;
+}
+function rtcSetup(){
+  MP.rtcLog.push('setup:'+MP.character+':host='+MP.isHost);
+  if(MP.rtcStarted||!window.RTCPeerConnection) return;
+  MP.rtcStarted=true;
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  MP.rtc=pc;
+  pc.onicecandidate=e=>{
+    if(e.candidate){ MP.rtcIce.push(e.candidate.toJSON());
+      sendShared(MP.isHost?'rtcIH':'rtcIG',{list:MP.rtcIce}); }
+  };
+  pc.ondatachannel=e=>{ MP.rtcChan=e.channel; rtcChanHooks(); };
+  pc.onconnectionstatechange=()=>{
+    if(MP.active) setStatus(MP.remotePresent
+      ? `Together 💞 You are ${charName(MP.character)} · Room ${MP.room}`+(pc.connectionState==='connected'?' · direct ⚡':'')
+      : `Room ${MP.room} · Waiting for ${charName(otherChar(MP.character))}…`,
+      MP.remotePresent?'#7be495':'#ffd54d');
+  };
+  if(MP.isHost){
+    MP.rtcChan=pc.createDataChannel('garden',{ordered:false,maxRetransmits:0});
+    rtcChanHooks();
+    pc.createOffer().then(o=>pc.setLocalDescription(o))
+      .then(()=>{MP.rtcLog.push('offer-sent');
+        sendShared('rtcO',{sdp:pc.localDescription.sdp});
+        let tries=0;
+        const iv=setInterval(()=>{ tries++;
+          if(pc.connectionState==='connected'||tries>6||!MP.active){clearInterval(iv);return;}
+          sendShared('rtcO',{sdp:pc.localDescription.sdp});
+          if(MP.rtcIce.length) sendShared('rtcIH',{list:MP.rtcIce});
+        },5000);})
+      .catch(()=>{});
+  }
+}
+function rtcChanHooks(){
+  const ch=MP.rtcChan; if(!ch) return;
+  ch.onmessage=e=>{
+    try{ const d=JSON.parse(e.data);
+      if(d.kind==='move') onRemoteMove(d.move);
+      else if(d.kind==='shared') applyShared(d.path,d.data);
+    }catch(err){}
+  };
+}
+async function rtcSignal(path,d){
+  MP.rtcLog.push('signal:'+path+':by='+(d&&d.by));
+  if(!d||d.by===MP.character) return;
+  rtcSetup();
+  const pc=MP.rtc; if(!pc) return;
+  try{
+    if(path==='rtcO'&&!MP.isHost&&pc.currentRemoteDescription&&pc.localDescription){
+      MP.rtcLog.push('answer-resent');
+      sendShared('rtcA',{sdp:pc.localDescription.sdp});
+      if(MP.rtcIce.length) sendShared('rtcIG',{list:MP.rtcIce});
+    }
+    else if(path==='rtcO'&&!MP.isHost&&!pc.currentRemoteDescription){
+      await pc.setRemoteDescription({type:'offer',sdp:d.sdp}); MP.rtcLog.push('offer-set');
+      const a=await pc.createAnswer();
+      await pc.setLocalDescription(a);
+      for(const c of MP.rtcPendingIce){ try{ await pc.addIceCandidate(c); }catch(e){} }
+      MP.rtcPendingIce=[];
+      MP.rtcLog.push('answer-sent'); sendShared('rtcA',{sdp:pc.localDescription.sdp});
+    }
+    else if(path==='rtcA'&&MP.isHost&&!pc.currentRemoteDescription){
+      await pc.setRemoteDescription({type:'answer',sdp:d.sdp});
+      for(const c of MP.rtcPendingIce){ try{ await pc.addIceCandidate(c); }catch(e){} }
+      MP.rtcPendingIce=[];
+    }
+    else if((path==='rtcIH'||path==='rtcIG')&&Array.isArray(d.list)){
+      if(!pc.currentRemoteDescription){ MP.rtcPendingIce=d.list; }
+      else for(const c of d.list){ try{ await pc.addIceCandidate(c); }catch(e){} }
+    }
+  }catch(e){ MP.rtcLog.push('rtc-err:'+(e&&e.message)); }
 }
 
 /* ---------------- transport: local BroadcastChannel (test) ---------------- */
@@ -7854,7 +8027,8 @@ function localTransport(){
   const T={ bc, peers:{}, joinTimer:null,
     send(o){ bc.postMessage(Object.assign({room:MP.room,from:uid},o)); },
     leave(){ T.send({type:'leave'}); bc.close(); },
-    move(m){ T.send({type:'move',move:m}); }
+    move(m){ T.send({type:'move',move:m}); },
+    shared(path,data){ T.send({type:'shared',path,data}); }
   };
   bc.onmessage=e=>{
     const d=e.data; if(!d||d.room!==MP.room||d.from===uid) return;
@@ -7875,6 +8049,7 @@ function localTransport(){
       clearTimeout(T.joinTimer); showError(d.reason||'Could not join that garden.');
     }
     else if(d.type==='move') onRemoteMove(d.move);
+    else if(d.type==='shared') applyShared(d.path,d.data);
     else if(d.type==='leave'||d.type==='bye') onRemoteLeft();
     else if(d.type==='hello'&&MP.isHost&&MP.remotePresent) T.send({type:'here'});
   };
@@ -7885,22 +8060,30 @@ function localTransport(){
 /* ---------------- transport: Firebase ---------------- */
 async function firebaseTransport(kind){
   const V='10.14.1', base=`https://www.gstatic.com/firebasejs/${V}/`;
-  const [{initializeApp},{getAuth,signInAnonymously},
-         {getDatabase,ref,set,update,get,onValue,onDisconnect,runTransaction,serverTimestamp,remove}]
+  const [{initializeApp,getApps,getApp},{getAuth,signInAnonymously},
+         {getDatabase,ref,set,update,get,onValue,onDisconnect,serverTimestamp,remove}]
     = await Promise.all([
       import(base+'firebase-app.js'),
       import(base+'firebase-auth.js'),
       import(base+'firebase-database.js')]);
-  const app=initializeApp(FIREBASE_CONFIG);
+  const app=getApps().length?getApp():initializeApp(FIREBASE_CONFIG);
   const auth=getAuth(app);
   const cred=await signInAnonymously(auth);
   const myUid=cred.user.uid;
   const db=getDatabase(app);
   const roomRef=ref(db,'rooms/'+MP.room);
   const meRef=ref(db,`rooms/${MP.room}/players/${myUid}`);
+  const presRef=ref(db,`rooms/${MP.room}/presence/${myUid}`);
   const T={ db, myUid, unsubs:[],
-    move(m){ set(ref(db,`rooms/${MP.room}/players/${myUid}/move`),m).catch(()=>{}); },
-    leave(){ remove(meRef).catch(()=>{}); T.unsubs.forEach(u=>{try{u()}catch(e){}}); }
+    move(m){ if(!MP.left) set(ref(db,`rooms/${MP.room}/players/${myUid}/move`),m).catch(()=>{}); },
+    shared(path,data){ if(!MP.left) set(ref(db,`rooms/${MP.room}/shared/${path}`),data).catch(()=>{}); },
+    async leave(){ MP.left=true;
+      try{ await onDisconnect(meRef).cancel(); }catch(e){}
+      try{ await onDisconnect(presRef).cancel(); }catch(e){}
+      T.unsubs.forEach(u=>{try{u()}catch(e){}});
+      await remove(meRef).catch(()=>{});
+      await remove(presRef).catch(()=>{});
+    }
   };
   if(kind==='create'){
     const snap=await get(ref(db,`rooms/${MP.room}/metadata`));
@@ -7914,29 +8097,31 @@ async function firebaseTransport(kind){
        then verify max 2 players and character not taken, else leave */
     await set(meRef,{character:MP.character,connected:true,lastSeen:serverTimestamp()});
     const p=(await get(ref(db,`rooms/${MP.room}/players`))).val()||{};
-    const others=Object.entries(p).filter(([id])=>id!==myUid);
+    const others=Object.entries(p).filter(([id,x])=>id!==myUid&&x&&x.connected!==false&&x.character);
     if(others.length>=2){ await remove(meRef).catch(()=>{});
       throw new Error('This garden is already full (2 players) 🌷'); }
     if(others.some(([,x])=>x.character===MP.character)){ await remove(meRef).catch(()=>{});
       throw new Error(charName(MP.character)+' is already taken in this garden 🌷'); }
   }
   onDisconnect(meRef).update({connected:false,lastSeen:serverTimestamp()});
-  onDisconnect(ref(db,`rooms/${MP.room}/presence/${myUid}`)).set({online:false,lastSeen:serverTimestamp()});
-  set(ref(db,`rooms/${MP.room}/presence/${myUid}`),{online:true,lastSeen:serverTimestamp()}).catch(()=>{});
+  onDisconnect(presRef).set({online:false,lastSeen:serverTimestamp()});
+  set(presRef,{online:true,lastSeen:serverTimestamp()}).catch(()=>{});
   /* watch the other player */
   const unsub=onValue(ref(db,`rooms/${MP.room}/players`),snap=>{
     const players=snap.val()||{};
-    const otherId=Object.keys(players).find(id=>id!==myUid);
-    if(otherId && players[otherId].connected!==false){
+    const otherId=Object.keys(players).find(id=>id!==myUid&&players[id]&&players[id].connected!==false&&players[id].character);
+    if(otherId && otherId!==MP.remoteId){ MP.remoteId=otherId; MP.lastSeq=-1; }
+    if(otherId){
       MP.remoteChar=players[otherId].character;
       if(players[otherId].move) onRemoteMove(players[otherId].move);
       else if(!MP.remotePresent) onRemoteJoined();
     } else if(MP.remotePresent) onRemoteLeft();
-  });
+  },err=>{ console.warn('multiplayer listener',err);
+    if(MP.active) setStatus('Connection problem — check internet 🌧','#ff8a80'); });
   T.unsubs.push(unsub);
   const unsubConn=onValue(ref(db,'.info/connected'),snap=>{
     if(snap.val()===true){
-      update(meRef,{connected:true,lastSeen:serverTimestamp()}).catch(()=>{});
+      if(!MP.left) update(meRef,{connected:true,lastSeen:serverTimestamp()}).catch(()=>{});
       if(MP.active) setStatus(MP.remotePresent
         ? `Together 💞 You are ${charName(MP.character)} · Room ${MP.room}`
         : `Room ${MP.room} · Waiting for ${charName(otherChar(MP.character))}…`,
@@ -7944,12 +8129,24 @@ async function firebaseTransport(kind){
     } else if(MP.active) setStatus('Reconnecting…','#ffd54d');
   });
   T.unsubs.push(unsubConn);
-  addEventListener('beforeunload',()=>{ update(meRef,{connected:false,lastSeen:Date.now()}).catch(()=>{}); });
+  const unsubShared=onValue(ref(db,`rooms/${MP.room}/shared`),snap=>{
+    const sh=snap.val()||{};
+    if(sh.env) applyShared('env',sh.env);
+    if(sh.cat) applyShared('cat',sh.cat);
+    if(sh.event) applyShared('event',sh.event);
+    if(sh.rtcO) applyShared('rtcO',sh.rtcO);
+    if(sh.rtcA) applyShared('rtcA',sh.rtcA);
+    if(sh.rtcIH) applyShared('rtcIH',sh.rtcIH);
+    if(sh.rtcIG) applyShared('rtcIG',sh.rtcIG);
+  },err=>console.warn('multiplayer shared listener',err));
+  T.unsubs.push(unsubShared);
+  addEventListener('beforeunload',()=>{ if(!MP.left) update(meRef,{connected:false,lastSeen:Date.now()}).catch(()=>{}); });
   return T;
 }
 
 /* ---------------- start together ---------------- */
-async function startTogether(kind, character, room){
+async function startTogether(kind, character, room, attempt){
+  if(MP.starting) return; MP.starting=true; MP.left=false;
   MP.character=character; MP.room=room; MP.isHost=(kind==='create');
   MP.remoteChar=otherChar(character);
   showConnecting(kind==='create'?'Creating garden…':'Connecting…');
@@ -7969,8 +8166,14 @@ async function startTogether(kind, character, room){
     }
   }catch(err){
     console.warn('multiplayer',err);
+    MP.starting=false;
+    if(kind==='create'&&err&&/code is taken/.test(err.message||'')&&(attempt||0)<4)
+      return startTogether(kind,character,genCode(),(attempt||0)+1);
+    try{ await Promise.race([MP.transport&&MP.transport.leave(),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
+    MP.transport=null; MP.active=false; MP.remotePresent=false;
     showError(err&&err.message?err.message:'Connection failed. Check your internet and try again.');
   }
+  MP.starting=false;
 }
 function showWaitingInGame(){
   /* host is already in the garden; show code overlay until partner joins */
@@ -7985,8 +8188,8 @@ function showWaitingInGame(){
     try{ await navigator.clipboard.writeText(text); msg('Invitation copied 🌸'); }
     catch(e){ msg('Copy this code: '+MP.room); }
   };
-  $id('mpwaitgarden').onclick=()=>{ ui.style.display='none'; };
   const iv=setInterval(()=>{ if(MP.remotePresent){ clearInterval(iv); ui.style.display='none'; } },300);
+  $id('mpwaitgarden').onclick=()=>{ clearInterval(iv); ui.style.display='none'; };
 }
 
 /* ---------------- per-frame step (existing worldStep chain) ---------------- */
@@ -8002,18 +8205,22 @@ worldStep=function(dt){
     const key=[p.x,p.z,p.rot,p.anim].join(',');
     if(key!==MP.lastSent || performance.now()-(MP.lastSendAt||0)>1000){
       MP.lastSent=key; MP.lastSendAt=performance.now();
-      try{ MP.transport&&MP.transport.move(p); }catch(e){}
+      try{ if(!rtcSend({kind:'move',move:p})) MP.transport&&MP.transport.move(p); }catch(e){}
     }
   }
+  try{ sharedStep(dt); }catch(e){}
   /* interpolate remote character */
   const R=MP.remote, Tg=MP.remoteTarget;
   if(Tg){
-    const dx=Tg.x-R.x, dz=Tg.z-R.z;
-    if(Math.hypot(dx,dz)>8){ R.x=Tg.x; R.z=Tg.z; R.rot=Tg.rot; }   // snap on teleport
+    const age=Math.min(.15,(performance.now()-(MP.remoteRecvAt||0))/1000);
+    const px=Tg.x+Math.sin(Tg.rot)*(Tg.v||0)*age,
+          pz=Tg.z+Math.cos(Tg.rot)*(Tg.v||0)*age;
+    const dx=px-R.x, dz=pz-R.z;
+    if(Math.hypot(dx,dz)>8){ R.x=px; R.z=pz; R.rot=Tg.rot; }   // snap on teleport
     else{
-      const k=Math.min(1,dt*10);
+      const k=Math.min(1,dt*14);
       R.x+=dx*k; R.z+=dz*k;
-      R.rot+=da(R.rot,Tg.rot)*Math.min(1,dt*10);
+      R.rot+=da(R.rot,Tg.rot)*Math.min(1,dt*14);
     }
     R.y=Tg.y; R.v=Tg.v; R.anim=Tg.anim;
     R.sit+=(((Tg.anim==='sit')?1:0)-R.sit)*Math.min(1,dt*5);
@@ -8022,7 +8229,7 @@ worldStep=function(dt){
   MP.remotePh+=dt*R.v*2.3;
   const swR=Math.sin(MP.remotePh)*Math.min(1,R.v/3)*.75;
   try{
-    PS.st=8; PS.play=false; PS.fol=false;          // Pallav AI parked
+    PS.st=8; PS.play=false; PS.fol=false; PS.grow=1; PL.scale.setScalar(1.03); // Pallav AI parked, full size
     if(MP.character==='bini'){
       /* local Bini = g (existing systems); remote Pallav = PL from R */
       PS.x=R.x; PS.z=R.z; PS.rot=R.rot; PS.v=R.v; PS.sit=R.sit; PS.wave=R.wave;
@@ -8030,7 +8237,9 @@ worldStep=function(dt){
       PL.position.set(R.x,H(R.x,R.z),R.z); PL.rotation.y=R.rot;
       PB.position.y=-.6*R.sit+(R.v>.5?Math.abs(Math.sin(MP.remotePh))*.04:Math.sin(t*1.5)*.005);
       pLL.rotation.x=lerp(swR,-1.3,R.sit); pLR.rotation.x=lerp(-swR,-1.3,R.sit);
-      if(R.wave<=0){ pAR.rotation.z=lerp(pAR.rotation.z,-.05,dt*8); }
+      pAL.rotation.x=-swR*.9; pAR.rotation.x=R.wave>0?0:swR*.9;
+      pAR.rotation.z=R.wave>0?-2.4-Math.sin(t*10)*.3:lerp(pAR.rotation.z,-.05,dt*8);
+      pAL.rotation.z=.05;
     } else {
       /* local Pallav: g drives position/camera; PL model follows g.
          Remote Bini: girl model follows R; override her limb pose. */
@@ -8040,7 +8249,7 @@ worldStep=function(dt){
       PB.position.y=-.6*g.sit+(g.v>.5?Math.abs(Math.sin(g.ph))*.04:Math.sin(t*1.5)*.005);
       const swL=Math.sin(g.ph)*Math.min(1,g.v/3)*.75;
       pLL.rotation.x=lerp(swL,-1.3,g.sit); pLR.rotation.x=lerp(-swL,-1.3,g.sit);
-      pAL.rotation.x=-swL*.9; pAR.rotation.x=g.wave>0?0:swL*.9;
+      pAL.rotation.x=-swL*.9; pAL.rotation.z=.05; pAR.rotation.x=g.wave>0?0:swL*.9;
       pAR.rotation.z=g.wave>0?-2.4-Math.sin(t*10)*.3:lerp(pAR.rotation.z,-.05,dt*8);
       girl.visible=MP.remotePresent;
       girl.position.set(R.x,H(R.x,R.z),R.z); girl.rotation.y=R.rot;
@@ -8060,9 +8269,25 @@ MP.alone=playAlone;
 MP.state=()=>({active:MP.active,mode:MP.mode,character:MP.character,room:MP.room,
   remotePresent:MP.remotePresent,remoteChar:MP.remoteChar,
   local:{x:g.x,z:g.z,rot:g.rot,v:g.v},remote:Object.assign({},MP.remote),
-  camYaw:(typeof cYaw!=='undefined'?cYaw:null)});
+  remoteTarget:MP.remoteTarget,
+  pl:(typeof PL!=='undefined'&&PL)?{visible:PL.visible,x:PL.position.x,y:PL.position.y,z:PL.position.z,scale:PL.scale.x}:null,
+  girl:(typeof girl!=='undefined'&&girl)?{visible:girl.visible,x:girl.position.x,z:girl.position.z}:null,
+  camYaw:(typeof cYaw!=='undefined'?cYaw:null),
+  cat:{x:c.x,z:c.z,owner:MP.catOwner},env:envKey(),
+  rtc:MP.rtc?MP.rtc.connectionState:'none',
+  rtcChan:MP.rtcChan?MP.rtcChan.readyState:'none',
+  rtcSig:MP.rtc?MP.rtc.signalingState:'none',rtcIceState:MP.rtc?MP.rtc.iceConnectionState:'none',rtcLog:MP.rtcLog});
 
 showHome();
+/* magic-word tulip gate first, for Play Alone AND Play Together:
+   keep the MP card hidden until the gate intro is gone */
+if(document.getElementById('intro')){
+  ui.style.display='none';
+  const gateIv=setInterval(()=>{
+    if(!document.getElementById('intro')){ clearInterval(gateIv);
+      if(!MP.mode) ui.style.display='flex'; }
+  },300);
+}
 })();
 </script>
 </body></html>
