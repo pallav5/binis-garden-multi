@@ -1169,7 +1169,7 @@ function buildMF(){if(mfBuilt)return;mfBuilt=true;for(let i=0;i<8;i++){const a=-
  const bl=mk(S8,col.getHex(),gp,0,.72,0,.2,.16,.2);for(let k=0;k<5;k++){const q=k/5*TAU;mk(S8,col.getHex(),gp,Math.cos(q)*.2,.72,Math.sin(q)*.2,.12,.07,.12)}
  const gs=new T.Sprite(new T.SpriteMaterial({map:glowT,color:col,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.35}));gs.scale.set(1.1,1.1,1);gs.position.y=.75;gp.add(gs);
  MFL.push({gp,x,z,y,gs,bl,k:0,cd:0,col})}}
-function mfNote(i,viaGame){const f=MFL[i];if(!f)return;f.k=1;pno(NF[i]);if(!viaGame){heart(false,f.x,f.y+1,f.z);if(MM.rec&&MM.cur.length<24)MM.cur.push(i);MM.cnt++;if(MM.cnt>=5)done('music');if(SQ.on&&SQ.ph==='in')sqIn(i)}}
+function mfNote(i,viaGame){const f=MFL[i];if(!f)return;f.k=1;pno(NF[i]);if(!viaGame&&window.MPEvent)MPEvent('note',{i});if(!viaGame){heart(false,f.x,f.y+1,f.z);if(MM.rec&&MM.cur.length<24)MM.cur.push(i);MM.cnt++;if(MM.cnt>=5)done('music');if(SQ.on&&SQ.ph==='in')sqIn(i)}}
 function mfStep(dt){if(!mfBuilt&&D2(g.x,g.z,MF.x,MF.z)<40)buildMF();if(!mfBuilt)return;const night=C.n;for(let i=0;i<8;i++){const f=MFL[i];f.k=Math.max(0,f.k-dt*1.4);f.gs.material.opacity=.3+.2*night+.7*f.k;f.gs.scale.setScalar(1+.8*f.k);f.gp.rotation.z=Math.sin(t*1.5+i)*.05;f.cd-=dt;if(f.cd<=0&&!LOCK&&D2(g.x,g.z,f.x,f.z)<.55){f.cd=.45;mfNote(i)}}
  if(MM.play){MM.pt-=dt;if(MM.pt<=0){const n=MM.play[MM.pi++];if(n===undefined)MM.play=null;else{mfNote(n,true);MM.pt=.46}}}}
 function mfStartRec(){MM.rec=true;MM.cur.length=0;say('Bini','Recording... step on the flowers.',3000)}
@@ -1515,7 +1515,7 @@ worldStep=dt=>{_w(dt);if(!started)return;
  mfStep(dt);sqStep(dt);entStep(dt);letStep(dt);mbStep(dt);wfStep(dt);snStep(dt);pawStep(dt);pondStep(dt);plStep(dt);fsStep(dt);evStep(dt);lieFriends(dt);
  giftPatch(dt);catStep(dt);
  bfStep(dt)};
-window.BG.P4={MF,SQ,MM,CD,BF,SN,EV,FS,PLN,N,MB,WFD,SC,openScene,startHide,evFire,bfSpawn,snStart,consStart,cloudStart,plantSeed,startJob,endJob,get MODE(){return MODE},ENT,LS,readLetter,fsCycle,mfNote,cancelHide:()=>{if(CD.job==='hide'){CD.hide=null;endJob();LOCK=false;sig='';return true}return false},stopGame:()=>{if(SQ.on){sqEnd();return true}return false}};
+window.BG.P4={MF,MFL,buildMF,SQ,MM,CD,BF,SN,EV,FS,PLN,N,MB,WFD,SC,openScene,startHide,evFire,bfSpawn,snStart,consStart,cloudStart,plantSeed,startJob,endJob,get MODE(){return MODE},ENT,LS,readLetter,fsCycle,mfNote,cancelHide:()=>{if(CD.job==='hide'){CD.hide=null;endJob();LOCK=false;sig='';return true}return false},stopGame:()=>{if(SQ.on){sqEnd();return true}return false}};
 })();
 /* ===== Bini's Garden pass 3: cottages with an interior, swing, river, mountains ===== */
 (()=>{'use strict';
@@ -2061,6 +2061,7 @@ const BAL={st:'parked',t:0,cat:false,pallav:false,puff:0,puffT:2,from:null,pfrom
 /* Pallav joins the ride when Bini has met him and he is nearby,
    following her, or holding her hand. Far away / not met: solo. */
 function canTogether(){
+ if(window.MP&&MP.active)return false; /* MP partner joins via Join ride */
  /* Together ONLY when Pallav is actually nearby the balloon
     (user correction): met him, visible, within 9m of the basket.
     Far away = Bini rides solo; button text follows this live. */
@@ -2284,10 +2285,10 @@ worldStep=dt=>{_wBal(dt);if(!started)return;try{balStep(dt)}catch(e){try{finishR
   :(BAL.st==='fly'||BAL.st==='lift')?'🎈 Land (X)':'';
  if(want!==btnSig){btnSig=want;btn.textContent=want;btn.style.display=want?'block':'none'}
  else if(want&&btn.style.display==='none')btn.style.display='block'};
-B.balloon=BAL;B.balloonBoard=board;B.balloonLand=land;
+B.balloon=BAL;B.balloonGrp=grp;B.balloonBoard=board;B.balloonLand=land;
 B.balloonStep=balStep;B.balloonTogether=canTogether;
 B.balloonState=()=>({st:BAL.st,t:+BAL.t.toFixed(1),
- x:+grp.position.x.toFixed(1),y:+grp.position.y.toFixed(1),z:+grp.position.z.toFixed(1),
+ x:+grp.position.x.toFixed(1),y:+grp.position.y.toFixed(1),z:+grp.position.z.toFixed(1),rot:+grp.rotation.y.toFixed(3),
  gx:+g.x.toFixed(1),gz:+g.z.toFixed(1),cat:BAL.cat,pallav:BAL.pallav,
  px:B.PS?+B.PS.x.toFixed(1):null,pz:B.PS?+B.PS.z.toFixed(1):null,
  py:B.PL?+B.PL.position.y.toFixed(1):null});
@@ -2869,11 +2870,12 @@ function bell(){
 bellBtn.onclick=e=>{e.stopPropagation();bell()};
 function board(){
  if(TD.st!=='parked'||!started||LOCK)return;
- if(!PG.met){
+ if(window.MP&&MP.active){ /* MP: partner joins via Join ride (J) */ }
+ else if(!PG.met){
   if(B.say)B.say('Bini','A cute bicycle... Pallav would pedal, I think.',3800);
   return;
  }
- if(!PL.visible||Math.hypot(PS.x-bike.x,PS.z-bike.z)>14){
+ if(!(window.MP&&MP.active)&&(!PL.visible||Math.hypot(PS.x-bike.x,PS.z-bike.z)>14)){
   if(B.say)B.say('Bini','Pallav, come here! Let us ride the bicycle.',3800);
   if(PL.visible){PS.st=3;PS.fol=true}
   return;
@@ -6288,6 +6290,7 @@ function near(){return Math.hypot(g.x-CF.x,g.z-CF.z)<3.6}
 function pallavNear(){const PS=B.PS;return !!(PG.met&&PS&&PL.visible&&PS.st!=8&&
  Math.hypot(PS.x-CF.x,PS.z-CF.z)<9)}
 function together(){const PS=B.PS;
+ if(window.MP&&MP.active)return false; /* MP: real partner sits, not AI */
  return !!(PG.met&&PS&&PL.visible&&PS.st!=8&&(isTree||pallavNear()))}
 function btnLabel(){return together()?'🔥 Sit together by campfire (X)':
  '🔥 Sit by campfire (X)'}
@@ -6298,7 +6301,7 @@ function sit(){
  on=true;tSit=0;lineT=2.2;heartT=1;
  const PS=B.PS;
  withP=together();
- catSeat=!withP;
+ catSeat=!withP&&!(window.MP&&MP.active); /* MP partner takes seat B */
  if(withP){
   /* Pallav sits too: bring him in from wherever he is (tree guitar,
      idle, following, holding hands). If far away, start him just
@@ -7695,7 +7698,7 @@ const MP = {
   remote:{x:2.5,z:1.5,y:0,rot:0,v:0,sit:0,wave:0,anim:'idle'},
   remoteTarget:null, remotePh:0,
   transport:null, status:'idle', starting:false, left:false, remoteId:null,
-  sharedSeq:0, envLast:'', catOwner:false, catTarget:null, catSendT:0,
+  sharedSeq:0, envLast:'', catOwner:false, catTarget:null, catSendT:0, ride:null, campJoin:null, sharedSeen:{}, sharedSeen:{}, rtcAnswerAt:0,
   lastEventKey:'', applyingEvent:false, rtc:null, rtcChan:null, rtcIce:[], rtcStarted:false, rtcPendingIce:[], rtcLog:[]
 };
 window.MP = MP;
@@ -7859,9 +7862,11 @@ function onRemoteMove(m){
 
 /* ---------------- local state -> payload ---------------- */
 function localPayload(){
-  const anim = g.sitOn ? 'sit' : (g.wave>0 ? 'wave' : (g.v>5 ? 'run' : (g.v>.5 ? 'walk' : 'idle')));
+  const riding = !!(MP.ride||(window.BG&&((BG.tandem&&BG.tandem.TD.st!=='parked')||(BG.balloon&&BG.balloon.st!=='parked'))));
+  const anim = riding ? 'sit' : /* 'ride' not in published rules anim enum */ (g.sitOn||MP.campJoin ? 'sit' : (g.wave>0 ? 'wave' : (g.v>5 ? 'run' : (g.v>.5 ? 'walk' : 'idle'))));
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-  return { x:+cl(g.x,-79,79).toFixed(2), z:+cl(g.z,-79,79).toFixed(2), y:+cl(g.y,-4,39).toFixed(2),
+  const my=(MP.ride&&MP.ride.seatY!=null)?MP.ride.seatY:((typeof girl!=='undefined'&&girl)?girl.position.y:g.y);
+  return { x:+cl(g.x,-79,79).toFixed(2), z:+cl(g.z,-79,79).toFixed(2), y:+cl(my,-4,39).toFixed(2),
            rot:+Math.atan2(Math.sin(g.rot),Math.cos(g.rot)).toFixed(3), v:+cl(g.v,0,11).toFixed(2), anim,
            seq:++MP.seq, ts:Date.now() };
 }
@@ -7882,17 +7887,28 @@ window.MPClaimCat=function(){
 };
 function applyShared(path,d){
   if(!d||d.by===MP.character) return;
+  /* Firebase shared listener fires with the WHOLE shared object on any
+     change, so old env/rtc values arrive again and again. Applying them
+     repeatedly made the guest re-send its RTC answer, which triggered
+     another snapshot, which re-applied the offer... an infinite loop
+     that froze the guest. Apply each shared message once only. */
+  if(typeof d.seq==='number'){
+    const seenKey=path+':'+d.by;
+    if(MP.sharedSeen[seenKey]===d.seq) return;
+    MP.sharedSeen[seenKey]=d.seq;
+  }
   if(path.indexOf('rtc')===0){ rtcSignal(path,d); return; }
   if(path==='env'){
     try{ auto=false; if(typeof d.mode==='number') setMode(d.mode);
       if(typeof d.wx==='number'){ wx=d.wx;
         const b=document.getElementById('wx');
         if(b) b.textContent='Weather: '+['Clear','Cloudy','Rain'][wx]; }
-      if(typeof d.xmas==='boolean'&&window.BG&&BG.christmas) BG.christmas.set(d.xmas,true);
+      if(typeof d.xmas==='boolean'&&window.BG&&BG.christmas&&BG.christmas.on()!==d.xmas) BG.christmas.set(d.xmas,true);
       MP.envLast=envKey();
     }catch(e){}
   }
   else if(path==='cat'){ MP.catTarget=d; }
+  else if(path==='act'){ applyAct(d); }
   else if(path==='event'){
     const key=d.by+':'+d.seq;
     if(key===MP.lastEventKey) return; MP.lastEventKey=key;
@@ -7903,6 +7919,7 @@ function applyShared(path,d){
       if(typeof d.x==='number'){ g.x=d.x; g.z=d.z; g.rot=d.rot||0; }
       if(d.type==='boat'&&window.BG&&BG.paperBoats) BG.paperBoats.release();
       if(d.type==='lantern'&&window.BG&&BG.lanternRelease) BG.lanternRelease(d.wish||'');
+      if(d.type==='note'&&window.BG&&BG.P4){ if(!BG.P4.MFL.length)BG.P4.buildMF(); BG.P4.mfNote(d.i,true); MP.lastNote={i:d.i,by:d.by,at:Date.now()}; }
       if(d.type==='snowball'&&window.BG&&BG.snowball)
         BG.snowball.launch(d.by,d.x,d.y,d.z,d.tx,d.ty,d.tz);
     }catch(e){}
@@ -7942,6 +7959,197 @@ function sharedStep(dt){
   }
 }
 
+/* ---- shared activities: bike, balloon, campfire, swing, telescope,
+   Santa/outfits, ducks, hide-seek, music, constellation, photo, diary.
+   Poll local activity state 4x/sec, send on change; partner mirrors
+   together-activities and shared object positions. ---- */
+function actState(){
+  const B=window.BG||{}, s={};
+  try{ if(B.tandem){ s.bikeSt=B.tandem.TD.st; s.bike=[+B.tandem.bike.x.toFixed(2),+B.tandem.bike.z.toFixed(2),+B.tandem.bike.rot.toFixed(2)]; } }catch(e){}
+  try{ if(B.balloon){ s.balSt=B.balloon.st; const bs=B.balloonState(); s.bal=[bs.x,bs.y,bs.z,bs.rot]; } }catch(e){}
+  try{ if(B.campfire){ s.camp=!!B.campfire.on()||!!MP.campJoin; s.campId=MP.campJoin?MP.campJoin.id:B.campfire.list.findIndex(c=>c.on()); } }catch(e){}
+  s.ride=MP.ride?MP.ride.type+':'+MP.ride.role:'';
+  try{ if(B.swing) s.swing=!!B.swing.on; }catch(e){}
+  try{ if(B.telescope) s.tele=!!B.telescope.state().on; }catch(e){}
+  try{ if(B.santa){ const st=B.santa.state(); s.santa=st.phase; s.outfit=!!st.outfit; s.wearing=!!st.wearing; } }catch(e){}
+  try{ if(MP.isHost&&B.ducks) s.ducks=B.ducks.list.map(d=>[+d.x.toFixed(2),+d.z.toFixed(2),+d.y.toFixed(2)]); }catch(e){}
+  try{ if(B.P4) s.hide=B.P4.CD&&B.P4.CD.job==='hide'?1:0; }catch(e){}
+  try{ s.photo=!!photo; }catch(e){}
+  try{ s.done=Object.keys(PG.done||{}); }catch(e){}
+  try{ if(B.P4&&B.P4.N) s.cons=B.P4.N.cons|0; }catch(e){}
+  return s;
+}
+function applyAct(d){
+  const B=window.BG||{}, prev=MP.remoteAct||{};
+  MP.remoteAct=d;
+  try{
+    if(d.bike&&B.tandem&&(B.tandem.TD.st==='parked')){
+      B.tandem.bike.x=d.bike[0]; B.tandem.bike.z=d.bike[1]; B.tandem.bike.rot=d.bike[2]; }
+    if(d.bikeSt&&d.bikeSt!=='parked'&&prev.bikeSt==='parked'&&B.tandem&&B.tandem.TD.st==='parked')
+      toast(charName(d.by)+' is riding the bicycle 🚲 tap Join ride / press J!');
+    if(d.balSt&&d.balSt!=='parked'&&prev.balSt==='parked')
+      toast(charName(d.by)+' is in the balloon 🎈 tap Join ride / press J!');
+    if(d.camp&&!prev.camp) toast(charName(d.by)+' sat at the campfire 🔥 tap Sit together / press J!');
+    if(d.swing&&!prev.swing) toast(charName(d.by)+' is on the swing 🌿');
+    if(d.tele&&!prev.tele) toast(charName(d.by)+' is looking through the telescope 🔭');
+    if(d.santa&&d.santa!=='idle'&&prev.santa==='idle'&&B.santa) B.santa.call();
+    if(typeof d.outfit==='boolean'&&B.santa&&B.santa.state().outfit!==d.outfit) B.santa.toggleCatOutfit();
+    if(typeof d.wearing==='boolean'&&B.santa&&B.santa.state().wearing!==d.wearing) B.santa.toggleBiniOutfit();
+    if(d.ducks&&!MP.isHost&&B.ducks) d.ducks.forEach((p,i)=>{ const dk=B.ducks.list[i];
+      if(dk){ dk.x=p[0]; dk.z=p[1]; dk.y=p[2]; } });
+    if(d.hide&&!prev.hide) toast(charName(d.by)+' started hide-and-seek 🙈');
+    if(d.photo&&!prev.photo) toast(charName(d.by)+' is taking a photo 📸');
+    if(Array.isArray(d.done)){ let ch=false;
+      for(const k of d.done) if(!PG.done[k]){ PG.done[k]=Date.now(); ch=true; }
+      if(ch){ try{ diary(); mark(); }catch(e){} } }
+    if(typeof d.cons==='number'&&B.P4&&B.P4.N&&(B.P4.N.cons|0)!==d.cons){
+      B.P4.N.cons=(B.P4.N.cons|0)|d.cons; try{ mark(); }catch(e){} }
+  }catch(e){}
+}
+function actStep(dt){
+  const now=performance.now();
+  const fast=!!MP.ride||(window.BG&&((BG.tandem&&BG.tandem.TD.st!=='parked')||(BG.balloon&&BG.balloon.st!=='parked')));
+  if(now-(MP.actT||0)<(fast?55:250)) return; MP.actT=now;
+  const s=actState(), key=JSON.stringify(s);
+  if(key!==MP.actLast){ MP.actLast=key; sendShared('act',s); }
+}
+
+
+/* ---- together rides: driver uses solo bike/balloon systems (g=driver,
+   AI Pallav parked); passenger mirrors the synced vehicle seat.
+   Campfire: first sitter seat A (solo camp sit), partner joins seat B. ---- */
+const joinBtn=document.createElement('button');joinBtn.id='mpjoinride';
+joinBtn.style.cssText='position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:460;display:none;padding:12px 22px;border-radius:999px;background:rgba(150,20,80,.85);color:#fff;border:1px solid #ffb3d1;font-size:18px;cursor:pointer';
+document.body.appendChild(joinBtn);
+joinBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+function remoteRideType(){
+  const d=MP.remoteAct; if(!d||!MP.remotePresent) return null;
+  if(d.bikeSt&&d.bikeSt!=='parked') return 'bike';
+  if(d.balSt&&d.balSt!=='parked') return 'balloon';
+  return null;
+}
+function localDriving(){
+  const B=window.BG||{};
+  if(B.tandem&&B.tandem.TD.st!=='parked') return 'bike';
+  if(B.balloon&&B.balloon.st!=='parked') return 'balloon';
+  return null;
+}
+function joinRide(){
+  const type=remoteRideType(); if(!type||MP.ride) return false;
+  MP.ride={type,role:'pass',seatY:null}; LOCK=true; g.sitOn=false; g.v=0;
+  toast(type==='bike'?'You hopped on the bicycle together 🚲':'You climbed into the balloon together 🎈');
+  return true;
+}
+function exitRide(auto){
+  if(!MP.ride||MP.ride.role!=='pass') return;
+  const d=MP.remoteAct||{};
+  if(MP.ride.type==='bike'&&d.bike){ g.x=d.bike[0]+1.2; g.z=d.bike[1]+.6; }
+  else { g.x=-6+2.2; g.z=24+1.2; }
+  g.rot=Math.atan2(-g.x,-g.z); g.v=0; MP.ride=null; LOCK=false;
+  if(!auto) toast('You got off 🌷');
+}
+function joinCamp(){
+  const d=MP.remoteAct; if(!d||!(d.campId>=0)||MP.campJoin) return false;
+  MP.campJoin={id:d.campId}; g.sitOn=true; g.v=0;
+  toast('Sitting together by the fire 🔥');
+  return true;
+}
+function exitCamp(){
+  if(!MP.campJoin) return;
+  const camp=window.BG&&BG.campfire&&BG.campfire.list[MP.campJoin.id];
+  MP.campJoin=null; g.sitOn=false;
+  if(camp){ g.x=camp.seatB.x; g.z=camp.seatB.z+1.1; }
+}
+joinBtn.onclick=e=>{ e.stopPropagation();
+  if(MP.ride&&MP.ride.role==='pass') exitRide(false);
+  else if(MP.campJoin) exitCamp();
+  else if(remoteRideType()) joinRide();
+  else joinCamp();
+};
+addEventListener('keydown',e=>{
+  if(!MP.active||e.code!=='KeyJ') return;
+  const ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) return;
+  if(MP.ride&&MP.ride.role==='pass') exitRide(false);
+  else if(MP.campJoin) exitCamp();
+  else if(remoteRideType()) joinRide();
+  else joinCamp();
+});
+function rideStep(dt){
+  const B=window.BG||{}, d=MP.remoteAct||{};
+  /* driver role tracking */
+  const drv=localDriving();
+  if(drv&&(!MP.ride||MP.ride.role!=='driver')) MP.ride={type:drv,role:'driver',seatY:null};
+  if(!drv&&MP.ride&&MP.ride.role==='driver') MP.ride=null;
+  if(MP.ride&&MP.ride.role==='driver'){
+    /* driver g = own character seat (solo tdStep puts g on Bini's rear
+       seat and PS on Pallav's front seat regardless of who drives) */
+    if(MP.ride.type==='bike'&&B.tandem){
+      const bk=B.tandem.bike, off=MP.character==='pallav'?.02:-.58;
+      g.x=bk.x+Math.sin(bk.rot)*off; g.z=bk.z+Math.cos(bk.rot)*off;
+      g.rot=bk.rot; g.v=bk.sp||0;
+      MP.ride.seatY=H(bk.x,bk.z)+(MP.character==='pallav'?.74:.68);
+    } else if(MP.ride.type==='balloon'&&B.balloonGrp){
+      const bp=B.balloonGrp.position, br=B.balloonGrp.rotation.y;
+      const lx=MP.character==='pallav'?.4:-.4, lz=-.1;
+      const cs=Math.cos(br),sn=Math.sin(br);
+      g.x=bp.x+lx*cs+lz*sn; g.z=bp.z-lx*sn+lz*cs; g.rot=br; g.v=0;
+      MP.ride.seatY=bp.y+.18;
+    } else MP.ride.seatY=(typeof girl!=='undefined'&&girl)?girl.position.y:null;
+  }
+  /* passenger: mirror vehicle + seat */
+  if(MP.ride&&MP.ride.role==='pass'){
+    const rt=remoteRideType();
+    if(rt!==MP.ride.type){ exitRide(true); }
+    else if(MP.ride.type==='bike'&&d.bike&&B.tandem){
+      const bk=B.tandem.bike; bk.x=d.bike[0]; bk.z=d.bike[1]; bk.rot=d.bike[2];
+      /* seats by character, same as solo tandem: Pallav front saddle
+         (off .02, y+.74), Bini rear cushion (off -.58, y+.68) */
+      const off=MP.character==='pallav'?.02:-.58;
+      g.x=bk.x+Math.sin(bk.rot)*off; g.z=bk.z+Math.cos(bk.rot)*off;
+      g.rot=bk.rot; g.v=MP.remote.v||0;
+      MP.ride.seatY=H(bk.x,bk.z)+(MP.character==='pallav'?.74:.68);
+      girl.position.set(g.x,MP.ride.seatY,g.z); girl.rotation.y=bk.rot;
+      if(MP.character==='pallav'){ PL.position.set(g.x,MP.ride.seatY,g.z); PL.rotation.y=bk.rot; }
+    }
+    else if(MP.ride.type==='balloon'&&d.bal&&B.balloonGrp){
+      const [bx,by,bz,br]=d.bal;
+      B.balloonGrp.position.set(bx,by,bz); B.balloonGrp.rotation.y=br||0;
+      /* basket slots by character, same as solo: Bini [-.4,-.1],
+         Pallav [.4,-.1] */
+      const cs=Math.cos(br||0),sn=Math.sin(br||0),lx=MP.character==='pallav'?.4:-.4,lz=-.1;
+      g.x=bx+lx*cs+lz*sn; g.z=bz-lx*sn+lz*cs; g.rot=br||0; g.v=0;
+      MP.ride.seatY=by+.18;
+      girl.position.set(g.x,MP.ride.seatY,g.z); girl.rotation.y=g.rot;
+      if(MP.character==='pallav'){ PL.position.set(g.x,MP.ride.seatY,g.z); PL.rotation.y=g.rot; }
+      /* wide camera like driver */
+      try{ const el=.22+cp*.55,dd=27,ce=Math.cos(el);
+        cam.position.set(bx+Math.sin(cYaw)*ce*dd,by+4.5+Math.sin(el)*dd,bz+Math.cos(cYaw)*ce*dd);
+        cam.lookAt(bx*.72,by-3.5,bz*.72); sky.position.copy(cam.position); }catch(e){}
+    }
+  }
+  /* campfire partner seat B, facing fire */
+  if(MP.campJoin&&B.campfire){
+    const camp=B.campfire.list[MP.campJoin.id];
+    if(camp){ /* joiner seat a bit wider along the log so the two
+         characters read as two people, not one merged figure */
+      const sx=camp.seatA.x+(camp.seatB.x-camp.seatA.x)*1.3,
+            sz=camp.seatA.z+(camp.seatB.z-camp.seatA.z)*1.3;
+      const face=Math.atan2(camp.pos.x-sx,camp.pos.z-sz);
+      g.x=sx; g.z=sz; g.rot=face; g.v=0; g.sitOn=true; }
+    if(!(d.campId>=0)) { /* partner left; stay seated solo is fine */ }
+  }
+  /* join/exit button */
+  let label='';
+  if(MP.ride&&MP.ride.role==='pass') label='⬅ Get off (J)';
+  else if(MP.campJoin) label='⬅ Get up (J)';
+  else if(remoteRideType()&&!drv) label=(remoteRideType()==='bike'?'🚲 Join bicycle together (J)':'🎈 Join balloon together (J)');
+  else if(d.campId>=0&&!(B.campfire&&B.campfire.on())) label='🔥 Sit together by campfire (J)';
+  if(label){ if(joinBtn.textContent!==label) joinBtn.textContent=label; joinBtn.style.display='block'; }
+  else joinBtn.style.display='none';
+}
+
+setInterval(()=>{ if(MP.active){ try{ actStep(0); rideStep(0); }catch(e){} } },200);
 /* ---- WebRTC: direct peer channel for movement/shared when it connects;
    signalling rides the shared-state path; Firebase/BC remains fallback ---- */
 function rtcSend(obj){
@@ -7997,6 +8205,8 @@ async function rtcSignal(path,d){
   const pc=MP.rtc; if(!pc) return;
   try{
     if(path==='rtcO'&&!MP.isHost&&pc.currentRemoteDescription&&pc.localDescription){
+      if(performance.now()-MP.rtcAnswerAt<4000) return;
+      MP.rtcAnswerAt=performance.now();
       MP.rtcLog.push('answer-resent');
       sendShared('rtcA',{sdp:pc.localDescription.sdp});
       if(MP.rtcIce.length) sendShared('rtcIG',{list:MP.rtcIce});
@@ -8138,6 +8348,7 @@ async function firebaseTransport(kind){
     if(sh.rtcA) applyShared('rtcA',sh.rtcA);
     if(sh.rtcIH) applyShared('rtcIH',sh.rtcIH);
     if(sh.rtcIG) applyShared('rtcIG',sh.rtcIG);
+    if(sh.act) applyShared('act',sh.act);
   },err=>console.warn('multiplayer shared listener',err));
   T.unsubs.push(unsubShared);
   addEventListener('beforeunload',()=>{ if(!MP.left) update(meRef,{connected:false,lastSeen:Date.now()}).catch(()=>{}); });
@@ -8197,7 +8408,9 @@ const _wMP=worldStep;
 worldStep=function(dt){
   _wMP(dt);
   if(!MP.active) return;
-  /* send local movement at MP_UPDATE_HZ, only when changed (+1s heartbeat) */
+  try{ sharedStep(dt); actStep(dt); rideStep(dt); }catch(e){}
+  /* send local movement at MP_UPDATE_HZ, only when changed (+1s heartbeat).
+     After rideStep so the payload carries the corrected seat position. */
   MP.sendT+=dt;
   if(MP.sendT>=1/MP_UPDATE_HZ){
     MP.sendT=0;
@@ -8208,7 +8421,6 @@ worldStep=function(dt){
       try{ if(!rtcSend({kind:'move',move:p})) MP.transport&&MP.transport.move(p); }catch(e){}
     }
   }
-  try{ sharedStep(dt); }catch(e){}
   /* interpolate remote character */
   const R=MP.remote, Tg=MP.remoteTarget;
   if(Tg){
@@ -8234,7 +8446,7 @@ worldStep=function(dt){
       /* local Bini = g (existing systems); remote Pallav = PL from R */
       PS.x=R.x; PS.z=R.z; PS.rot=R.rot; PS.v=R.v; PS.sit=R.sit; PS.wave=R.wave;
       PL.visible=MP.remotePresent;
-      PL.position.set(R.x,H(R.x,R.z),R.z); PL.rotation.y=R.rot;
+      PL.position.set(R.x,(R.y!=null&&R.y>H(R.x,R.z)+.3)?R.y:H(R.x,R.z),R.z); PL.rotation.y=R.rot;
       PB.position.y=-.6*R.sit+(R.v>.5?Math.abs(Math.sin(MP.remotePh))*.04:Math.sin(t*1.5)*.005);
       pLL.rotation.x=lerp(swR,-1.3,R.sit); pLR.rotation.x=lerp(-swR,-1.3,R.sit);
       pAL.rotation.x=-swR*.9; pAR.rotation.x=R.wave>0?0:swR*.9;
@@ -8245,14 +8457,14 @@ worldStep=function(dt){
          Remote Bini: girl model follows R; override her limb pose. */
       PS.x=g.x; PS.z=g.z; PS.rot=g.rot; PS.v=g.v; PS.sit=g.sit; PS.wave=g.wave;
       PL.visible=true;
-      PL.position.set(g.x,H(g.x,g.z),g.z); PL.rotation.y=g.rot;
+      PL.position.set(g.x,(MP.ride&&MP.ride.seatY!=null)?MP.ride.seatY:H(g.x,g.z),g.z); PL.rotation.y=g.rot;
       PB.position.y=-.6*g.sit+(g.v>.5?Math.abs(Math.sin(g.ph))*.04:Math.sin(t*1.5)*.005);
       const swL=Math.sin(g.ph)*Math.min(1,g.v/3)*.75;
       pLL.rotation.x=lerp(swL,-1.3,g.sit); pLR.rotation.x=lerp(-swL,-1.3,g.sit);
       pAL.rotation.x=-swL*.9; pAL.rotation.z=.05; pAR.rotation.x=g.wave>0?0:swL*.9;
       pAR.rotation.z=g.wave>0?-2.4-Math.sin(t*10)*.3:lerp(pAR.rotation.z,-.05,dt*8);
       girl.visible=MP.remotePresent;
-      girl.position.set(R.x,H(R.x,R.z),R.z); girl.rotation.y=R.rot;
+      girl.position.set(R.x,(R.y!=null&&R.y>H(R.x,R.z)+.3)?R.y:H(R.x,R.z),R.z); girl.rotation.y=R.rot;
       gb.position.y=-.37*R.sit+(R.v>.5?Math.abs(Math.sin(MP.remotePh))*.045:Math.sin(t*1.6)*.006);
       legL.rotation.x=lerp(swR,-1.4,R.sit); legR.rotation.x=lerp(-swR,-1.4,R.sit);
       armL.rotation.x=-swR*.9; armR.rotation.x=R.wave>0?0:swR*.9;
@@ -8260,7 +8472,80 @@ worldStep=function(dt){
       armL.rotation.z=-.05;
     }
   }catch(e){ /* never break the render loop for multiplayer */ }
+  try{ togetherPose(); }catch(e){}
 };
+
+/* Final visual placement when BOTH are on the bike / in the balloon /
+   at the campfire: exact solo seats + seated poses for both models,
+   whichever side is local. Runs last so nothing overwrites it. */
+function togetherPose(){
+  if(!MP.active||!MP.remotePresent) return;
+  const B=window.BG||{}, d=MP.remoteAct||{};
+  const remoteRide=(d.ride||'').split(':')[0];
+  const bothBike=MP.ride&&MP.ride.type==='bike'&&remoteRide==='bike'&&B.tandem;
+  const bothBal=MP.ride&&MP.ride.type==='balloon'&&remoteRide==='balloon'&&B.balloonGrp;
+  if(bothBike){
+    const bk=B.tandem.bike, y=H(bk.x,bk.z), sn=Math.sin(bk.rot), cs=Math.cos(bk.rot);
+    const px=bk.x+sn*.02, pz=bk.z+cs*.02;          /* Pallav front saddle */
+    const bx=bk.x-sn*.58, bz=bk.z-cs*.58;          /* Bini rear cushion */
+    PL.visible=true; PL.position.set(px,y+.74,pz); PL.rotation.y=bk.rot; PL.rotation.z=bk.lean||0;
+    PB.position.y=-.60; PB.rotation.x=.18;
+    const pp=bk.ph||0;
+    pLL.rotation.x=-1.0+Math.sin(pp)*.46; pLR.rotation.x=-1.0+Math.sin(pp+Math.PI)*.46;
+    pAL.rotation.x=-1.02; pAL.rotation.z=.16; pAR.rotation.x=-1.02; pAR.rotation.z=-.16;
+    girl.visible=true; girl.position.set(bx,y+.68,bz); girl.rotation.y=bk.rot; girl.rotation.z=bk.lean||0;
+    gb.position.y=-.37; gb.position.z=0; gb.rotation.x=.24;
+    legL.rotation.x=-.52+Math.sin(t*2.1)*.06; legL.rotation.z=-.16;
+    legR.rotation.x=-.52+Math.sin(t*2.1+1.4)*.06; legR.rotation.z=.16;
+    armL.rotation.x=-1.18; armL.rotation.z=.40;
+    armR.rotation.x=-1.18; armR.rotation.z=-.40;
+    /* cat in the middle seat, like solo */
+    const cx=bk.x-sn*.26, cz=bk.z-cs*.26;
+    c.x=cx; c.z=cz; c.rot=bk.rot; c.sit=1;
+    cat.position.set(cx,y+.90,cz); cat.rotation.y=bk.rot;
+    return;
+  }
+  if(bothBal){
+    const bp=B.balloonGrp.position, br=B.balloonGrp.rotation.y;
+    const cs=Math.cos(br), sn=Math.sin(br);
+    const slotW=lx=>({x:bp.x+lx*cs-.1*sn, z:bp.z-lx*sn-.1*cs});
+    const bs=slotW(-.4), ps=slotW(.4);
+    girl.visible=true; girl.position.set(bs.x,bp.y+.18,bs.z); girl.rotation.y=br; girl.rotation.z=0;
+    gb.position.y=0; gb.rotation.x=.04;
+    legL.rotation.x=-.12; legR.rotation.x=-.12;
+    armL.rotation.x=-.58; armL.rotation.z=.38;
+    armR.rotation.x=-.58; armR.rotation.z=-.38;
+    PL.visible=true; PL.position.set(ps.x,bp.y+.18,ps.z); PL.rotation.y=br; PL.rotation.z=0;
+    PB.position.y=0; PB.rotation.x=.04;
+    pLL.rotation.x=-.12; pLR.rotation.x=-.12;
+    pAL.rotation.x=-.58; pAL.rotation.z=.38;
+    pAR.rotation.x=-.58; pAR.rotation.z=-.38;
+    return;
+  }
+  /* campfire together: first sitter seat A, joiner wider seat B */
+  const campId=MP.campJoin?MP.campJoin.id:(d.camp&&d.campId>=0?d.campId:-1);
+  if(campId>=0&&B.campfire&&MP.remotePresent&&(MP.campJoin||d.camp)){
+    const camp=B.campfire.list[campId]; if(!camp) return;
+    const A=camp.seatA;
+    const Bx=A.x+(camp.seatB.x-A.x)*1.3, Bz=A.z+(camp.seatB.z-A.z)*1.3;
+    const faceA=Math.atan2(camp.pos.x-A.x,camp.pos.z-A.z);
+    const faceB=Math.atan2(camp.pos.x-Bx,camp.pos.z-Bz);
+    const localSeat=MP.campJoin?{x:Bx,z:Bz,f:faceB}:{x:A.x,z:A.z,f:faceA};
+    const remoteSeat=MP.campJoin?{x:A.x,z:A.z,f:faceA}:{x:Bx,z:Bz,f:faceB};
+    const seatOf=ch=>ch===MP.character?localSeat:remoteSeat;
+    const sP=seatOf('pallav'), sB=seatOf('bini');
+    PL.visible=true; PL.position.set(sP.x,H(sP.x,sP.z)+.42,sP.z); PL.rotation.y=sP.f; PL.rotation.z=0;
+    PB.position.y=-.60; PB.rotation.x=.08;
+    pLL.rotation.x=-1.3; pLR.rotation.x=-1.3;
+    pAL.rotation.x=-.7; pAL.rotation.z=.15; pAR.rotation.x=-.7; pAR.rotation.z=-.15;
+    girl.visible=true; girl.position.set(sB.x,H(sB.x,sB.z)+.40,sB.z); girl.rotation.y=sB.f; girl.rotation.z=0;
+    gb.position.y=-.37; gb.rotation.x=.12;
+    legL.rotation.x=-1.25; legL.rotation.z=-.12;
+    legR.rotation.x=-1.25; legR.rotation.z=.12;
+    armL.rotation.x=-.75; armL.rotation.z=.2;
+    armR.rotation.x=-.75; armR.rotation.z=-.2;
+  }
+}
 
 /* test/debug API (also handy in console) */
 MP.create=(character,room)=>startTogether('create',character,room||genCode());
@@ -8273,7 +8558,7 @@ MP.state=()=>({active:MP.active,mode:MP.mode,character:MP.character,room:MP.room
   pl:(typeof PL!=='undefined'&&PL)?{visible:PL.visible,x:PL.position.x,y:PL.position.y,z:PL.position.z,scale:PL.scale.x}:null,
   girl:(typeof girl!=='undefined'&&girl)?{visible:girl.visible,x:girl.position.x,z:girl.position.z}:null,
   camYaw:(typeof cYaw!=='undefined'?cYaw:null),
-  cat:{x:c.x,z:c.z,owner:MP.catOwner},env:envKey(),
+  cat:{x:c.x,z:c.z,owner:MP.catOwner},env:envKey(),remoteAct:MP.remoteAct||null,ride:MP.ride,campJoin:MP.campJoin,lastNote:MP.lastNote||null,
   rtc:MP.rtc?MP.rtc.connectionState:'none',
   rtcChan:MP.rtcChan?MP.rtcChan.readyState:'none',
   rtcSig:MP.rtc?MP.rtc.signalingState:'none',rtcIceState:MP.rtc?MP.rtc.iceConnectionState:'none',rtcLog:MP.rtcLog});
