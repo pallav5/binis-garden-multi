@@ -510,7 +510,7 @@ g.x+=dx*sp*dt;g.z+=dz*sp*dt;g.rot+=da(g.rot,Math.atan2(dx,dz))*Math.min(1,dt*10)
 interact(dt);const rr=Math.hypot(g.x,g.z);if(rr>72){g.x*=72/rr;g.z*=72/rr}g.y=H(g.x,g.z);U.p.value.set(g.x,g.y,g.z);
 g.sit=lerp(g.sit,g.sitOn?1:0,Math.min(1,dt*5));g.ph+=dt*g.v*2.3;g.wave=Math.max(0,g.wave-dt);
 if(g.idle>4&&!g.sitOn&&g.wave<=0&&I.st==0&&rnd()<dt*.05)g.wave=2;
-const sw=Math.sin(g.ph)*Math.min(1,g.v/3)*.52;
+const sw=Math.sin(g.ph)*Math.min(1,g.v/3)*.75;
 legL.rotation.x=lerp(sw,-1.4,g.sit);legR.rotation.x=lerp(-sw,-1.4,g.sit);armL.rotation.x=-sw*.9;armR.rotation.x=g.wave>0?0:sw*.9;
 armR.rotation.z=g.wave>0?2.4+Math.sin(t*10)*.3:lerp(armR.rotation.z,.05,dt*8);armL.rotation.z=-.05;
 gb.position.y=-.37*g.sit+(g.v>.5?Math.abs(Math.sin(g.ph))*.045:Math.sin(t*1.6)*.006);dress.scale.x=dress.scale.z=1+.03*Math.sin(g.ph*2)*(g.v>.5?1:0)+.01*Math.sin(t*1.2);
@@ -934,7 +934,7 @@ if(!(I.st>=3||(I.st==2&&I.ph==1))){push(c,PS.x,PS.z,.5,.5);if(I.st==0)push(c,g.x
 // pose
 const seated=(PS.st==1||PS.st==5||PS.st==6)?1:0;PS.sit=lerp(PS.sit,seated,Math.min(1,dt*4));PS.bsK=lerp(PS.bsK,PS.st==6?1:0,Math.min(1,dt*4));
 const held=PS.st==1||(PS.st==2&&PS.sit>.3)||(PS.st==7&&PS.tr&&false);if(held!==PS.gh){PS.gh=held;guitarTo(held)}
-PS.ph+=dt*PS.v*2.1;const sw=Math.sin(PS.ph)*Math.min(1,PS.v/3)*.52;
+PS.ph+=dt*PS.v*2.1;const sw=Math.sin(PS.ph)*Math.min(1,PS.v/3)*.75;
 const gy=H(PS.x,PS.z);if(hv!=8){PL.position.set(PS.x,gy+.42*PS.bsK,PS.z);PL.rotation.y=PS.rot}
 PB.position.y=-.6*PS.sit+(PS.v>.5?Math.abs(Math.sin(PS.ph))*.04:Math.sin(t*1.5)*.005);
 pLL.rotation.x=lerp(sw,-1.3,PS.sit);pLR.rotation.x=lerp(-sw,-1.3,PS.sit);
@@ -994,7 +994,7 @@ if(!LOCK&&started&&!photo&&I.st==0&&!FM.on){
   if(!g.sitOn&&PS.st!=4)L.push(['Sit with cat (E)',()=>{g.sitOn=true}])}}
  const cd=nearCat();if(cd<3.2&&!g.sitOn){L.push(['Pet the cat (F)',()=>petCat()]);L.push(['Give a treat (T)',()=>throwTreat()])}
  if(nearBN()<2.6&&!g.sitOn)L.push(['Sit on bench (E)',()=>{g.x=BN.x;g.z=BN.z;g.sitOn=true}]);
- if(D2(g.x,g.z,BL.x,BL.z)<3.2)L.push(g.sitOn?['Get up',()=>{g.sitOn=false}]:['🧺 Sit on blanket (E)',()=>{g.x=BL.x;g.z=BL.z;g.sitOn=true}])}
+ if(D2(g.x,g.z,BL.x,BL.z)<3.2)L.push(g.sitOn?['Get up',()=>{g.sitOn=false}]:['🧺 Sit on blanket (E)',()=>{g.sitOn=true}])}
 const sig=L.map(l=>l[0]).join('|');if(sig===prSig){ipr.style.display=L.length?'flex':'none';return}prSig=sig;ipr.innerHTML='';
 if(!L.length){ipr.style.display='none';return}ipr.style.display='flex';for(const[n,f]of L){const b=document.createElement('button');b.textContent=n;b.onclick=ev=>{ev.stopPropagation();f()};ipr.appendChild(b)}}
 
@@ -1633,6 +1633,15 @@ function blk(o,r){for(const h of HS){const dx=o.x-h.cx,dz=o.z-h.cz;if(dx*dx+dz*d
  const px=o.x-PD.x,pz=o.z-PD.z,dp=Math.hypot(px,pz);if(dp<3.6&&dp>.01&&!(Math.abs(pz)<1.2&&Math.abs(px)<5.4)){o.x=PD.x+px/dp*3.6;o.z=PD.z+pz/dp*3.6}
  rdist(o.x,o.z);if(RDx.d<RDx.w+r&&!onCross(o.x,o.z)){const dx=o.x-RDx.x,dz=o.z-RDx.z,l=Math.hypot(dx,dz)||1,k=(RDx.w+r)/l;o.x=RDx.x+dx*k;o.z=RDx.z+dz*k}}
 const _it=interact;interact=dt=>{_it(dt);if(!SWG.on&&!REST.on)blk(g,.32)};
+window.BGblk=blk;
+/* one ground function (bridges, decks, cottage floor) so both devices agree on height */
+window.BGground=(x,z)=>{let y=H(x,z);
+ const[lx,lz]=loc(HA,x,z);if(Math.abs(lx)<3.05&&Math.abs(lz)<2.5)y=Math.max(y,HA.gy+.06);
+ const bu=(x-BP.x)*bn[0]+(z-BP.z)*bn[1],bv=Math.abs((x-BP.x)*bt[0]+(z-BP.z)*bt[1]);
+ if(bv<.95&&Math.abs(bu)<3.1)y=Math.max(y,H(BP.x,BP.z)+.2+.3*Math.cos(clamp(bu,-2.6,2.6)/2.6*1.2));
+ const px=x-PD.x,pz=z-PD.z;if(Math.abs(pz)<.85&&Math.abs(px)<5.3)y=Math.max(y,B.PYw+.16+Math.sin(clamp((px+5)/10,0,1)*PI)*.45);
+ for(const[S,n,tt]of[[SP2,sn2,st2],[SP3,sn3,st3]]){const su=(x-S.x)*n[0]+(z-S.z)*n[1],sv=Math.abs((x-S.x)*tt[0]+(z-S.z)*tt[1]);if(sv<1.1&&Math.abs(su)<2.4)y=Math.max(y,H(S.x,S.z)+.14)}
+ return y};
 /* ---- contextual buttons for the new places ---- */
 const bar=document.createElement('div');bar.id='ipr4';bar.className='gp';bar.style.cssText+='left:50%;bottom:calc(298px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);gap:6px;flex-wrap:wrap;justify-content:center;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;max-width:94vw';
 document.body.appendChild(bar);bar.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -4832,35 +4841,9 @@ function walkPose(dt){
  const actOn=B.christmas&&B.christmas.state&&B.christmas.state().act;
  const riding=(B.tandem&&B.tandem.TD&&B.tandem.TD.st!=='parked')||
   (B.balloon&&B.balloon.st&&B.balloon.st!=='parked');
- /* --- Bini --- */
- if(!actOn&&!riding&&I.st==0&&!g.sitOn&&g.wave<=0&&!aim.on&&throwAnim<=0){
-  const amp=clampN(g.v/3.2,0,1),ph=g.ph;
-  if(amp>.04){
-   const sw=Math.sin(ph);
-   legL.rotation.x=sw*.62*amp;legR.rotation.x=-sw*.62*amp;
-   legL.rotation.z=.03;legR.rotation.z=-.03;
-   armL.rotation.x=Math.sin(ph-.35)*.52*amp;
-   armR.rotation.x=-Math.sin(ph-.35)*.52*amp;
-   armL.rotation.z=-.1-.06*amp;armR.rotation.z=.1+.06*amp;
-   gb.position.y+=Math.abs(Math.cos(ph))*.032*amp;
-   gb.rotation.z=sw*.042*amp;
-   gb.rotation.y=sw*.055*amp;
-   gb.rotation.x=.06*amp;
-   head.rotation.z=-sw*.03*amp;
-   head.position.y=1.46+Math.abs(Math.sin(ph))*.014*amp;
-   bHairDetail.rotation.x=Math.sin(ph-.7)*.05*amp;
-   for(const s of bSides)s.rotation.x=Math.sin(ph-.7)*.1*amp;
-  }else{
-   /* idle: breathing, gentle sway, hair drift */
-   const br=Math.sin(t*1.55);
-   gb.rotation.z=br*.008;gb.rotation.y=Math.sin(t*.4)*.02;
-   head.position.y=1.46+br*.006;
-   head.rotation.z=Math.sin(t*.5)*.02;
-   armL.rotation.z=-.07+br*.015;armR.rotation.z=.07-br*.015;
-   bHairDetail.rotation.x=Math.sin(t*.9)*.015;
-   for(const s of bSides)s.rotation.x=Math.sin(t*.9+1)*.03;
-  }
  }
+let fxDt=.016;
+function armFx(){const dt=fxDt;
  /* aim / throw arm */
  if(aim.on){
   armR.rotation.x=-2.55;armR.rotation.z=-.35;
@@ -4883,26 +4866,6 @@ function walkPose(dt){
   const d=B.ducks&&B.ducks.list[i];
   if(d){const k=Math.sin((1-react.ducks[i]/.8)*Math.PI);
    d.grp.position.y+=k*.2;d.grp.rotation.z+=.35*k}}}
- /* --- Pallav --- */
- if(PL&&PL.visible&&PB&&!actOn&&!riding&&!fight&&
-    PS.st!==1&&PS.st!==5&&PS.st!==6&&PS.wave<=0&&!(PS.st===4)){
-  const amp=clampN(PS.v/3,0,1),ph=PS.ph;
-  if(amp>.04){
-   const sw=Math.sin(ph);
-   if(pLL)pLL.rotation.x=sw*.58*amp;
-   if(pLR)pLR.rotation.x=-sw*.58*amp;
-   if(pAL){pAL.rotation.x=Math.sin(ph-.35)*.48*amp;pAL.rotation.z=.12}
-   if(pAR){pAR.rotation.x=-Math.sin(ph-.35)*.48*amp;pAR.rotation.z=-.12}
-   PB.position.y+=Math.abs(Math.cos(ph))*.03*amp;
-   PB.rotation.z=sw*.04*amp;PB.rotation.y=sw*.05*amp;
-   PB.rotation.x=.05*amp;
-   if(PHD)PHD.rotation.z=-sw*.025*amp;
-  }else{
-   const br=Math.sin(t*1.45+1);
-   PB.rotation.z=br*.007;PB.rotation.y*=.9;
-   if(PHD)PHD.rotation.z=Math.sin(t*.45)*.018;
-  }
- }
  if(pThrowAnim>0&&pAR){
   const u=1-pThrowAnim/.45;
   pAR.rotation.x=-2.7+3.4*Math.min(1,u*1.6);
@@ -4928,7 +4891,9 @@ worldStep=dt=>{
  stepFight(dt);
  stepBalls(dt);
  walkPose(dt);
+ fxDt=dt;
 };
+B.armFx=armFx;B.armBusy=()=>aim.on||throwAnim>0;
 B.snowball={aim:startAim,toggle:()=>aim.on?endAim(true):startAim(),tapAt,setTarget,endAim,launch,startFight,endFight,
  get fight(){return fight},balls,state:()=>({aim:aim.on,tx:aim.tx,tz:aim.tz,lock:aim.lock,
   fight:!!fight,phase:fight?fight.phase:null,
@@ -5965,7 +5930,7 @@ function collect(){
   /* blanket fallback if its bar never populated */
   if(d(5,-4.5)<3.2&&![...seen].some(l=>/blanket|get up/i.test(l)))
    add(g.sitOn?'Get up':'🧺 Sit on blanket (E)',
-    ()=>{if(!g.sitOn){g.x=5;g.z=-4.5}g.sitOn=!g.sitOn});
+    ()=>{g.sitOn=!g.sitOn});
  }catch(e){}
  return out;
 }
@@ -6449,88 +6414,7 @@ B.campfire={pos:camp1.pos,seatA:camp1.seatA,seatB:camp1.seatB,
 })();
 </script>
 
-<script>
-/* Pallav pose (final layer, runs after pStep + walkPose + campfire):
-   walking like Bini (leg/arm swing, bob, counter-rotation, lean),
-   hold-hands arms joined and swinging together at Bini's pace,
-   and a proper relaxed sit at the campfire / bench / blanket.
-   Skips riding, snowball fight and Christmas activities. */
-(()=>{
-'use strict';
-const B=window.BG||{};
-const PL=B.PL,PB=PL?PL.children[0]:null;
-const _pg=PB?PB.children.filter(o=>o.isGroup):[];
-const PHD=_pg[0],pAL=_pg[1],pAR=_pg[2],pLL=_pg[3],pLR=_pg[4];
-const loc2w=(lx,lz)=>[g.x+lx*Math.cos(g.rot)+lz*Math.sin(g.rot),g.z-lx*Math.sin(g.rot)+lz*Math.cos(g.rot)];
-function step(dt){
- try{
-  const PS=B.PS;if(!PS||!PL.visible||PS.st==8||PS.st==0)return;
-  const riding=(B.tandem&&B.tandem.TD&&B.tandem.TD.st!=='parked')||
-   (B.balloon&&B.balloon.st&&B.balloon.st!=='parked');
-  const fight=B.snowball&&B.snowball.state&&B.snowball.state().fight;
-  const act=B.christmas&&B.christmas.state&&B.christmas.state().act;
-  if(riding||fight||act)return;
-  const camp=B.campfire&&B.campfire.on&&B.campfire.on();
-  const seated=camp||PS.st==1||PS.st==5||PS.st==6;
-  if(PS.st==4){
-   /* hold hands: beside Bini, same pace and phase, hands joined */
-   const w=loc2w(-.62,-.04),k=Math.min(1,dt*14);
-   PS.x+=(w[0]-PS.x)*k;PS.z+=(w[1]-PS.z)*k;
-   PS.rot+=da(PS.rot,g.rot)*Math.min(1,dt*12);
-   PS.v=g.v;PS.ph=g.ph;
-   PL.position.x=PS.x;PL.position.z=PS.z;PL.rotation.y=PS.rot;
-   const amp=Math.min(1,g.v/3.2),sw=Math.sin(g.ph);
-   pLL.rotation.x=sw*.62*amp;pLR.rotation.x=-sw*.62*amp;
-   pLL.rotation.z=.03;pLR.rotation.z=-.03;
-   pAR.rotation.x=-Math.sin(g.ph-.35)*.52*amp;pAR.rotation.z=-.1-.06*amp;
-   PB.position.y=Math.abs(Math.cos(g.ph))*.032*amp+
-    (amp<=.04?Math.sin(t*1.45+1)*.005:0);
-   PB.rotation.z=sw*.042*amp;PB.rotation.y=sw*.055*amp;
-   PB.rotation.x=.06*amp;PHD.rotation.z=-sw*.03*amp;
-   /* joined hands swing together between them */
-   const swing=Math.sin(g.ph)*.16*amp;
-   aim(pAL,.16,-.42,.1+swing);
-   aim(armL,-.16,-.36,.1+swing);
-   return;
-  }
-  if(seated){
-   const playing=PS.play&&PS.st==1&&PS.sit>.8;
-   if(!playing){
-    const k=Math.min(1,dt*6),br=Math.sin(t*1.4)*.02;
-    pLL.rotation.x+=( -1.35-pLL.rotation.x)*k;
-    pLR.rotation.x+=( -1.35-pLR.rotation.x)*k;
-    pLL.rotation.z=.1;pLR.rotation.z=-.1;
-    pAL.rotation.x+=(-.48+br-pAL.rotation.x)*k;pAL.rotation.z=.2;
-    pAR.rotation.x+=(-.48-br-pAR.rotation.x)*k;pAR.rotation.z=-.2;
-    PB.rotation.x+=(.05-PB.rotation.x)*k;
-    PB.rotation.y*=.9;PB.rotation.z=br*.4;
-   }
-   return;
-  }
-  if(PS.wave>0)return;
-  /* walking / following / idle: same recipe as Bini */
-  const amp=Math.min(1,PS.v/3.2),ph=PS.ph,sw=Math.sin(ph);
-  if(amp>.04){
-   pLL.rotation.x=sw*.62*amp;pLR.rotation.x=-sw*.62*amp;
-   pLL.rotation.z=.03;pLR.rotation.z=-.03;
-   pAL.rotation.x=Math.sin(ph-.35)*.52*amp;
-   pAR.rotation.x=-Math.sin(ph-.35)*.52*amp;
-   pAL.rotation.z=.1+.06*amp;pAR.rotation.z=-.1-.06*amp;
-   PB.position.y=Math.abs(Math.cos(ph))*.032*amp;
-   PB.rotation.z=sw*.042*amp;PB.rotation.y=sw*.055*amp;
-   PB.rotation.x=.06*amp;PHD.rotation.z=-sw*.03*amp;
-  }else{
-   const br=Math.sin(t*1.45+1);
-   PB.rotation.z=br*.007;PB.rotation.y*=.9;PB.rotation.x*=.9;
-   PHD.rotation.z=Math.sin(t*.45)*.018;
-   pAL.rotation.z=.07+br*.015;pAR.rotation.z=-.07-br*.015;
-  }
- }catch(e){}
-}
-const _wPP=worldStep;
-worldStep=dt=>{_wPP(dt);step(dt)};
-})();
-</script>
+
 
 <script>
 /* Sitting posture (final layer): split single-piece legs into
@@ -6556,7 +6440,7 @@ function splitLeg(leg,kneeY,shinLen,color,r){
  if(thigh){thigh.scale.y=Math.abs(kneeY);thigh.position.y=kneeY/2}
  const knee=new T.Group();knee.position.y=kneeY;leg.add(knee);
  mk(CY,color,knee,0,-shinLen/2,0,r,shinLen,r);
- if(shoe){leg.remove(shoe);shoe.position.y-=kneeY;shoe.position.y+=.035;knee.add(shoe)}
+ if(shoe){leg.remove(shoe);shoe.position.y-=kneeY;knee.add(shoe)}
  leg.userData.knee=knee;return knee;
 }
 const bKneeL=splitLeg(legL,-.21,.20,SK,.035);
@@ -7694,11 +7578,11 @@ const MP = {
   character:null,                 // 'bini' | 'pallav' (local)
   room:null, isHost:false,
   remotePresent:false, remoteChar:null,
-  seq:0, lastSeq:-1, sendT:0, lastSent:'',
+  seq:Date.now(), lastSeq:-1, sendT:0, lastSent:'',
   remote:{x:2.5,z:1.5,y:0,rot:0,v:0,sit:0,wave:0,anim:'idle'},
   remoteTarget:null, remotePh:0,
   transport:null, status:'idle', starting:false, left:false, remoteId:null,
-  sharedSeq:0, envLast:'', catOwner:false, catTarget:null, catSendT:0, ride:null, campJoin:null, sharedSeen:{}, sharedSeen:{}, rtcAnswerAt:0,
+  sharedSeq:Date.now(), envLast:'', catOwner:false, catTarget:null, catSendT:0, ride:null, campJoin:null, sharedSeen:{}, sharedSeen:{}, rtcAnswerAt:0,
   lastEventKey:'', applyingEvent:false, rtc:null, rtcChan:null, rtcIce:[], rtcStarted:false, rtcPendingIce:[], rtcLog:[]
 };
 window.MP = MP;
@@ -7706,7 +7590,7 @@ window.MP = MP;
 const B = window.BG, PS = B.PS, PL = B.PL, PG = B.PG;
 const PB = PL.children[0];
 const _pGroups = PB.children.filter(o=>o.isGroup);
-const PHD=_pGroups[0], pAL=_pGroups[1], pAR=_pGroups[2], pLL=_pGroups[3], pLR=_pGroups[4];
+const pAL=_pGroups[1], pAR=_pGroups[2], pLL=_pGroups[3], pLR=_pGroups[4];
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function screen(html){ card.innerHTML = html; ui.style.display='flex'; }
@@ -7848,6 +7732,7 @@ function onRemoteJoined(){
 }
 function onRemoteLeft(){
   MP.remotePresent=false; MP.remoteTarget=null; MP.lastSeq=-1; MP.remoteId=null; MP.catOwner=true;
+  MP.snaps=[]; MP.remoteAct=null; MP.catTarget=null; rtcReset(); if(MP.ixReset) MP.ixReset();
   if(MP.active){
     setStatus(`Room ${MP.room} · ${charName(MP.remoteChar)} disconnected — waiting…`,'#ffd54d');
     try{ toast(charName(MP.remoteChar)+' disconnected 🌧 You can keep exploring.'); }catch(e){}
@@ -7857,6 +7742,14 @@ function onRemoteMove(m){
   if(!m || typeof m.seq!=='number' || m.seq<=MP.lastSeq) return;  // stale
   MP.lastSeq=m.seq;
   MP.remoteTarget=m; MP.remoteRecvAt=performance.now();
+  /* snapshot buffer on the sender's clock */
+  const at=performance.now(), ts=typeof m.ts==='number'?m.ts:Date.now(), q=MP.snaps||(MP.snaps=[]);
+  const off=at-ts;
+  if(!q.length||MP.clockOff==null||Math.abs(off-MP.clockOff)>3000){ MP.clockOff=off; MP.jit=40; q.length=0; }
+  else { MP.clockOff+=(off<MP.clockOff?(off-MP.clockOff)*.5:(off-MP.clockOff)*.01);
+         MP.jit+=(Math.min(250,Math.max(0,off-MP.clockOff))-MP.jit)*.1; }
+  q.push({t:ts,x:m.x,z:m.z,y:m.y,rot:m.rot,v:m.v,anim:m.anim});
+  if(q.length>40) q.shift();
   if(!MP.remotePresent) onRemoteJoined();
 }
 
@@ -7865,7 +7758,8 @@ function localPayload(){
   const riding = !!(MP.ride||(window.BG&&((BG.tandem&&BG.tandem.TD.st!=='parked')||(BG.balloon&&BG.balloon.st!=='parked'))));
   const anim = riding ? 'sit' : /* 'ride' not in published rules anim enum */ (g.sitOn||MP.campJoin ? 'sit' : (g.wave>0 ? 'wave' : (g.v>5 ? 'run' : (g.v>.5 ? 'walk' : 'idle'))));
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const my=(MP.ride&&MP.ride.seatY!=null)?MP.ride.seatY:((typeof girl!=='undefined'&&girl)?girl.position.y:g.y);
+  /* own height only: 'girl' is the partner's body when you play Pallav */
+  const my=(MP.ride&&MP.ride.seatY!=null)?MP.ride.seatY:(window.BGground?BGground(g.x,g.z):g.y);
   return { x:+cl(g.x,-79,79).toFixed(2), z:+cl(g.z,-79,79).toFixed(2), y:+cl(my,-4,39).toFixed(2),
            rot:+Math.atan2(Math.sin(g.rot),Math.cos(g.rot)).toFixed(3), v:+cl(g.v,0,11).toFixed(2), anim,
            seq:++MP.seq, ts:Date.now() };
@@ -7880,6 +7774,12 @@ function sendShared(path,data){
 window.MPEvent=function(type,data){
   if(!MP.active||MP.applyingEvent) return;
   sendShared('event',Object.assign({type},data||{}));
+};
+MP.ixSend=function(a){
+  if(!MP.active) return;
+  const data=Object.assign({by:MP.character,seq:++MP.sharedSeq,ts:Date.now(),type:'ix'},a);
+  if(rtcSend({kind:'shared',path:'event',data})&&performance.now()-(MP.rtcRecvAt||0)<2500) return;
+  try{ MP.transport&&MP.transport.shared&&MP.transport.shared('event',data); }catch(e){}
 };
 window.MPClaimCat=function(){
   if(!MP.active) return;
@@ -7913,6 +7813,7 @@ function applyShared(path,d){
     const key=d.by+':'+d.seq;
     if(key===MP.lastEventKey) return; MP.lastEventKey=key;
     if(d.type==='catclaim'){ MP.catOwner=false; return; }
+    if(d.type==='ix'){ if(MP.ixRecv) MP.ixRecv(d); return; }
     MP.applyingEvent=true;
     const gx=g.x,gz=g.z,gr=g.rot;
     try{
@@ -7920,7 +7821,6 @@ function applyShared(path,d){
       if(d.type==='boat'&&window.BG&&BG.paperBoats) BG.paperBoats.release();
       if(d.type==='lantern'&&window.BG&&BG.lanternRelease) BG.lanternRelease(d.wish||'');
       if(d.type==='note'&&window.BG&&BG.P4){ if(!BG.P4.MFL.length)BG.P4.buildMF(); BG.P4.mfNote(d.i,true); MP.lastNote={i:d.i,by:d.by,at:Date.now()}; }
-      if(d.type==='coop') startCoop(d.coop,true,d.ax,d.az);
       if(d.type==='snowball'&&window.BG&&BG.snowball)
         BG.snowball.launch(d.by,d.x,d.y,d.z,d.tx,d.ty,d.tz);
     }catch(e){}
@@ -7978,9 +7878,6 @@ function actState(){
   try{ s.photo=!!photo; }catch(e){}
   try{ s.done=Object.keys(PG.done||{}); }catch(e){}
   try{ if(B.P4&&B.P4.N) s.cons=B.P4.N.cons|0; }catch(e){}
-  s.blanket=MP.blanket?1:0;
-  s.pose=localPose();
-  s.coop=(MP.coop&&performance.now()<MP.coop.until)?MP.coop.type:'';
   return s;
 }
 function applyAct(d){
@@ -7994,7 +7891,6 @@ function applyAct(d){
     if(d.balSt&&d.balSt!=='parked'&&prev.balSt==='parked')
       toast(charName(d.by)+' is in the balloon 🎈 tap Join ride / press J!');
     if(d.camp&&!prev.camp) toast(charName(d.by)+' sat at the campfire 🔥 tap Sit together / press J!');
-    if(d.blanket&&!prev.blanket) toast(charName(d.by)+' sat on the picnic blanket 🧺 tap Sit together / press J!');
     if(d.swing&&!prev.swing) toast(charName(d.by)+' is on the swing 🌿');
     if(d.tele&&!prev.tele) toast(charName(d.by)+' is looking through the telescope 🔭');
     if(d.santa&&d.santa!=='idle'&&prev.santa==='idle'&&B.santa) B.santa.call();
@@ -8065,36 +7961,20 @@ function exitCamp(){
   MP.campJoin=null; g.sitOn=false;
   if(camp){ g.x=camp.seatB.x; g.z=camp.seatB.z+1.1; }
 }
-function joinBlanket(){
-  const d=MP.remoteAct; if(!d||!d.blanket||MP.blanket) return false;
-  MP.blanket={role:'join'}; g.sitOn=true; g.v=0;
-  toast('Sitting together on the blanket 🧺');
-  return true;
-}
-function exitBlanket(){
-  if(!MP.blanket) return;
-  MP.blanket=null; g.sitOn=false;
-  const seat=blanketSeat(MP.character);
-  g.x=seat.x+Math.sin(seat.f)*1.1; g.z=seat.z+Math.cos(seat.f)*1.1; g.v=0;
-}
-function pressJ(){
+joinBtn.onclick=e=>{ e.stopPropagation();
   if(MP.ride&&MP.ride.role==='pass') exitRide(false);
-  else if(MP.blanket) exitBlanket();
   else if(MP.campJoin) exitCamp();
   else if(remoteRideType()) joinRide();
-  else if(MP.remoteAct&&MP.remoteAct.blanket) joinBlanket();
-  else if(MP.remoteAct&&MP.remoteAct.campId>=0) joinCamp();
-  else if(MP.remotePresent&&Math.hypot(g.x-MP.remote.x,g.z-MP.remote.z)<3.2) startCoop('hug');
-}
-joinBtn.onclick=e=>{ e.stopPropagation(); pressJ(); };
+  else joinCamp();
+};
 addEventListener('keydown',e=>{
-  if(!MP.active) return;
+  if(!MP.active||e.code!=='KeyJ') return;
   const ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) return;
-  if(e.code==='KeyJ') pressJ();
-  else if(e.code==='KeyK') startCoop('highfive');
-  else if(e.code==='KeyL') startCoop('dance');
-  else if(e.code==='KeyU') startCoop('holdhands');
+  if(MP.ride&&MP.ride.role==='pass') exitRide(false);
+  else if(MP.campJoin) exitCamp();
+  else if(remoteRideType()) joinRide();
+  else joinCamp();
 });
 function rideStep(dt){
   const B=window.BG||{}, d=MP.remoteAct||{};
@@ -8160,30 +8040,12 @@ function rideStep(dt){
       g.x=sx; g.z=sz; g.rot=face; g.v=0; g.sitOn=true; }
     if(!(d.campId>=0)) { /* partner left; stay seated solo is fine */ }
   }
-  /* picnic blanket: sitting near it starts the together interaction;
-     seats are predefined by character (Bini left, Pallav right) */
-  const nearBlanket=Math.hypot(g.x-BL.x,g.z-BL.z)<1.9;
-  if(!MP.blanket&&g.sitOn&&nearBlanket&&!MP.ride&&!MP.campJoin)
-    MP.blanket={role:'first'};
-  if(MP.blanket){
-    if(!g.sitOn){ MP.blanket=null; }
-    else{
-      const seat=blanketSeat(MP.character);
-      const k=Math.min(1,(dt||.016)*7);
-      g.x+=(seat.x-g.x)*k; g.z+=(seat.z-g.z)*k;
-      g.rot+=da(g.rot,seat.f)*k; g.v=0;
-    }
-  }
   /* join/exit button */
   let label='';
   if(MP.ride&&MP.ride.role==='pass') label='⬅ Get off (J)';
-  else if(MP.blanket) label='⬅ Get up (J)';
   else if(MP.campJoin) label='⬅ Get up (J)';
   else if(remoteRideType()&&!drv) label=(remoteRideType()==='bike'?'🚲 Join bicycle together (J)':'🎈 Join balloon together (J)');
-  else if(d.blanket) label='🧺 Sit together on blanket (J)';
   else if(d.campId>=0&&!(B.campfire&&B.campfire.on())) label='🔥 Sit together by campfire (J)';
-  else if(MP.remotePresent&&Math.hypot(g.x-MP.remote.x,g.z-MP.remote.z)<2.2)
-    label='🤗 Hug together (J) · ✋ High-five (K) · 💃 Dance (L)';
   if(label){ if(joinBtn.textContent!==label) joinBtn.textContent=label; joinBtn.style.display='block'; }
   else joinBtn.style.display='none';
 }
@@ -8195,6 +8057,11 @@ function rtcSend(obj){
   const ch=MP.rtcChan;
   if(ch&&ch.readyState==='open'){ try{ ch.send(JSON.stringify(obj)); return true; }catch(e){} }
   return false;
+}
+function rtcReset(){
+  try{ MP.rtcChan&&MP.rtcChan.close(); }catch(e){}
+  try{ MP.rtc&&MP.rtc.close(); }catch(e){}
+  MP.rtc=null; MP.rtcChan=null; MP.rtcStarted=false; MP.rtcIce=[]; MP.rtcPendingIce=[]; MP.rtcRecvAt=0;
 }
 function rtcSetup(){
   MP.rtcLog.push('setup:'+MP.character+':host='+MP.isHost);
@@ -8221,7 +8088,7 @@ function rtcSetup(){
         sendShared('rtcO',{sdp:pc.localDescription.sdp});
         let tries=0;
         const iv=setInterval(()=>{ tries++;
-          if(pc.connectionState==='connected'||tries>6||!MP.active){clearInterval(iv);return;}
+          if(pc.connectionState==='connected'||tries>6||!MP.active||MP.rtc!==pc){clearInterval(iv);return;}
           sendShared('rtcO',{sdp:pc.localDescription.sdp});
           if(MP.rtcIce.length) sendShared('rtcIH',{list:MP.rtcIce});
         },5000);})
@@ -8231,6 +8098,7 @@ function rtcSetup(){
 function rtcChanHooks(){
   const ch=MP.rtcChan; if(!ch) return;
   ch.onmessage=e=>{
+    MP.rtcRecvAt=performance.now();
     try{ const d=JSON.parse(e.data);
       if(d.kind==='move') onRemoteMove(d.move);
       else if(d.kind==='shared') applyShared(d.path,d.data);
@@ -8240,6 +8108,8 @@ function rtcChanHooks(){
 async function rtcSignal(path,d){
   MP.rtcLog.push('signal:'+path+':by='+(d&&d.by));
   if(!d||d.by===MP.character) return;
+  /* the host restarted its link: start ours again */
+  if(path==='rtcO'&&!MP.isHost&&MP.rtc&&MP.rtc.currentRemoteDescription&&d.sdp.split('\n')[1]!==MP.rtc.currentRemoteDescription.sdp.split('\n')[1]) rtcReset();
   rtcSetup();
   const pc=MP.rtc; if(!pc) return;
   try{
@@ -8370,7 +8240,11 @@ async function firebaseTransport(kind){
   T.unsubs.push(unsub);
   const unsubConn=onValue(ref(db,'.info/connected'),snap=>{
     if(snap.val()===true){
-      if(!MP.left) update(meRef,{connected:true,lastSeen:serverTimestamp()}).catch(()=>{});
+      if(!MP.left){
+        onDisconnect(meRef).update({connected:false,lastSeen:serverTimestamp()});
+        onDisconnect(presRef).set({online:false,lastSeen:serverTimestamp()});
+        update(meRef,{character:MP.character,connected:true,lastSeen:serverTimestamp()}).catch(()=>{});
+      }
       if(MP.active) setStatus(MP.remotePresent
         ? `Together 💞 You are ${charName(MP.character)} · Room ${MP.room}`
         : `Room ${MP.room} · Waiting for ${charName(otherChar(MP.character))}…`,
@@ -8442,253 +8316,53 @@ function showWaitingInGame(){
   $id('mpwaitgarden').onclick=()=>{ clearInterval(iv); ui.style.display='none'; };
 }
 
-
-/* ================================================================
-   Character quality layer (2026-12-29 audit).
-   ROOT CAUSES fixed here, not hidden:
-   - Many solo pose layers write the same leg/arm joints; in MP the
-     remote model and local Pallav were posed by layers using the
-     wrong character's state, and knee joints (splitLeg) were never
-     reset by the MP pose, so leftover sit/bike knee bend leaked
-     into walking. This layer is the LAST writer for both models in
-     MP and sets every joint every frame from that character's own
-     synced state.
-   - Gait phase now advances by distance actually travelled
-     (local displacement / interpolated remote displacement), so
-     footfalls match ground speed, stop when the character stops,
-     and are identical quality for Bini and Pallav.
-   - Knee flexes only during swing-through (shin folds backward),
-     never hyperextends; hip amplitude capped; feet settle together
-     on stop instead of freezing mid-stride.
-   ================================================================ */
-const COOP_ANCHORS={
-  blanket:{seats:{bini:-.58,pallav:.58},face:.3,anim:'sit',interruptible:true,
-    onDisconnect:'partner stays seated, seat stays reserved'},
-  campfire:{anim:'sit',interruptible:true,onDisconnect:'partner stays seated'},
-  bike:{anim:'sit',interruptible:true,onDisconnect:'passenger auto-exits beside bike'},
-  balloon:{anim:'sit',interruptible:false,onDisconnect:'passenger auto-exits on landing'},
-  telescope:{anim:'tele',interruptible:true,onDisconnect:'pose clears'},
-  hug:{dist:.55,anim:'hug',dur:4200,interruptible:true,onDisconnect:'pose clears'},
-  highfive:{dist:.72,anim:'highfive',dur:3000,interruptible:true,onDisconnect:'pose clears'},
-  dance:{dist:.85,anim:'dance',dur:6000,interruptible:true,onDisconnect:'pose clears'},
-  holdhands:{dist:.62,anim:'holdhands',dur:12000,interruptible:true,onDisconnect:'pose clears'},
-  tree:{anim:'sit',interruptible:true,onDisconnect:'partner stays seated'},
-  photo:{anim:'photo',interruptible:true,onDisconnect:'pose clears'}
-};
-function blanketSeat(ch){
-  const f=COOP_ANCHORS.blanket.face;
-  const side=COOP_ANCHORS.blanket.seats[ch]||0;
-  /* right vector for facing f; seats side by side, slightly back
-     from blanket centre so legs rest on the blanket, basket clear */
-  const rx=Math.cos(f),rz=-Math.sin(f),fx=Math.sin(f),fz=Math.cos(f);
-  return {x:BL.x+rx*side-fx*.18, z:BL.z+rz*side-fz*.18, f};
-}
-function localPose(){
-  if(MP.coop&&performance.now()<MP.coop.until) return MP.coop.type;
-  try{
-    if(I.st>=3) return 'holdcat';
-    if(I.st===1||I.st===2) return 'petcat';
-    if(photo) return 'photo';
-    const B=window.BG||{};
-    if(B.telescope&&B.telescope.state().on) return 'tele';
-    if(B.swing&&B.swing.on) return 'swing';
-  }catch(e){}
-  return '';
-}
-function startCoop(type,fromRemote,ax,az){
-  if(!MP.active||!MP.remotePresent||MP.ride||MP.blanket||MP.campJoin) return false;
-  const d=Math.hypot(g.x-MP.remote.x,g.z-MP.remote.z);
-  if(d>3.4) { if(!fromRemote) toast('Come closer together first 💞'); return false; }
-  const spec=COOP_ANCHORS[type]||COOP_ANCHORS.hug;
-  const mx=(typeof ax==='number')?ax:(g.x+MP.remote.x)/2;
-  const mz=(typeof az==='number')?az:(g.z+MP.remote.z)/2;
-  MP.coop={type,until:performance.now()+(spec.dur||2600),ax:mx,az:mz,dist:spec.dist||.6};
-  if(!fromRemote) sendShared('event',{type:'coop',coop:type,ax:+mx.toFixed(2),az:+mz.toFixed(2)});
-  toast(type==='hug'?'Hug together 🤗':type==='highfive'?'High-five ✋':
-        type==='dance'?'Dance together 💃':'Hold hands 💞');
-  return true;
-}
-/* soft character + solid collision for the LOCAL player only:
-   remote character is authoritative on its own device, so we move
-   only ourselves, capped per frame (no bounce/teleport), sliding
-   tangentially around the partner and solid objects. */
-const MP_SOLIDS=[[22,18,.8],[-17,16,3.2],[26,-10,2.4],[-30,-6,1.9],[5.5,-4.7,.38]];
-function collideLocal(dt){
-  if(MP.ride||MP.blanket||MP.campJoin) return;
-  const coopDist=(MP.coop&&performance.now()<MP.coop.until)?MP.coop.dist*.82:.62;
-  const pushOut=(cx,cz,r)=>{
-    let dx=g.x-cx,dz=g.z-cz; const d=Math.hypot(dx,dz);
-    if(d>=r) return;
-    if(d<1e-3){ dx=Math.sin(g.rot+2.4); dz=Math.cos(g.rot+2.4); }
-    const l=Math.hypot(dx,dz)||1;
-    const want=Math.min(r-d,dt*3.2+.012);
-    g.x+=dx/l*want; g.z+=dz/l*want;
-  };
-  if(MP.remotePresent) pushOut(MP.remote.x,MP.remote.z,coopDist);
-  for(const s of MP_SOLIDS) pushOut(s[0],s[1],s[2]+.3);
-  try{ const B=window.BG||{};
-    if(B.campfire) for(const c of B.campfire.list) pushOut(c.pos.x,c.pos.z,1.0);
-  }catch(e){}
-}
-/* one gait/pose recipe for both characters, local and remote */
-function charPose(ch,ph,speed,sitK,wave,pose){
-  const amp=Math.min(1,speed/4.2)*.52+Math.max(0,Math.min(1,(speed-4.2)/2.8))*.22;
-  const sw=Math.sin(ph)*amp;
-  const flex=p=>Math.pow(Math.max(0,-Math.cos(p)),1.4)*(.25+amp*.85);
-  const sit=sitK*sitK*(3-2*sitK);
-  const bob=speed>.4?Math.abs(Math.cos(ph))*.03*Math.min(1,speed/4):Math.sin(t*1.5)*.005;
-  if(ch==='pallav'){
-    PB.position.y=-.56*sit+bob*(1-sit);
-    PB.rotation.set(.05*Math.min(1,speed/4)+.08*sit,sw*.1,sw*.08);
-    pLL.rotation.set(sw*(1-sit)-1.42*sit,0,.03+.05*sit);
-    pLR.rotation.set(-sw*(1-sit)-1.38*sit,0,-.03-.05*sit);
-    const kl=pLL.userData.knee,kr=pLR.userData.knee;
-    if(kl)kl.rotation.x=flex(ph)*(1-sit)+.16*sit;
-    if(kr)kr.rotation.x=flex(ph+Math.PI)*(1-sit)+.20*sit;
-    let ax=-sw*.85,az=.1,ay=-(-sw*.85);
-    pAL.rotation.set(ax*(1-sit)-.72*sit,0,az+.08*sit);
-    pAR.rotation.set(ay*(1-sit)-.72*sit,0,-az-.08*sit);
-    if(wave>0&&sit<.5)pAR.rotation.set(0,0,-2.4-Math.sin(t*10)*.3);
-    PHD.rotation.set(.06*sit,0,-sw*.05);
-  }else{
-    gb.position.y=-.30*sit+bob*(1-sit); gb.position.z=-.03*sit;
-    gb.rotation.set(.06*Math.min(1,speed/4)+.09*sit,sw*.1,sw*.08);
-    dress.position.set(0,.78-.08*sit,.10*sit);
-    dress.rotation.x=-.42*sit; dress.scale.set(1,.72+.28*(1-sit),1);
-    legL.scale.set(1,1,1); legR.scale.set(1,1,1);
-    legL.rotation.set(sw*(1-sit)-1.45*sit,0,.03+.06*sit);
-    legR.rotation.set(-sw*(1-sit)-1.40*sit,0,-.03-.06*sit);
-    const kl=legL.userData.knee,kr=legR.userData.knee;
-    if(kl)kl.rotation.x=flex(ph)*(1-sit)+.14*sit;
-    if(kr)kr.rotation.x=flex(ph+Math.PI)*(1-sit)+.18*sit;
-    armL.rotation.set(-sw*.85*(1-sit)-.72*sit,0,-.1-.08*sit);
-    armR.rotation.set(sw*.85*(1-sit)-.72*sit,0,.1+.08*sit);
-    if(wave>0&&sit<.5)armR.rotation.set(0,0,2.4+Math.sin(t*10)*.3);
-    head.rotation.set(.05*sit,0,-sw*.05);
-  }
-  /* synced action poses (state, not bone transforms) */
-  const A=ch==='pallav'?[pAL,pAR]:[armL,armR];
-  const sgn=ch==='pallav'?-1:1;
-  if(pose==='hug'){A[0].rotation.set(-1.25,0,-.55*sgn);A[1].rotation.set(-1.25,0,.55*sgn);}
-  else if(pose==='highfive'){A[1].rotation.set(-.4,0,2.6*sgn);}
-  else if(pose==='dance'){const w=Math.sin(t*6)*.5;
-    A[0].rotation.set(-2.4+w,0,-.5*sgn);A[1].rotation.set(-2.4-w,0,.5*sgn);}
-  else if(pose==='holdhands'){A[0].rotation.set(-.15,0,-.95*sgn);}
-  else if(pose==='holdcat'){A[0].rotation.set(-.95,0,-.35*sgn);A[1].rotation.set(-.95,0,.35*sgn);}
-  else if(pose==='petcat'){A[0].rotation.set(-.8+Math.sin(t*5)*.12,0,-.2*sgn);
-    A[1].rotation.set(-.8-Math.sin(t*5)*.12,0,.2*sgn);}
-  else if(pose==='photo'){A[0].rotation.set(-1.35,0,-.3*sgn);A[1].rotation.set(-1.35,0,.3*sgn);}
-  else if(pose==='tele'){A[0].rotation.set(-1.1,0,-.25*sgn);A[1].rotation.set(-.5,0,.2*sgn);}
-  else if(pose==='guitar'){A[0].rotation.set(-.65,0,-.4*sgn);
-    A[1].rotation.set(-.7+Math.sin(t*7)*.18,0,.3*sgn);}
-}
-function trackGait(key,x,z,dt){
-  const st=MP[key]||(MP[key]={ph:0,px:x,pz:z,speed:0,sitK:0});
-  const dx=x-st.px,dz=z-st.pz,dist=Math.hypot(dx,dz);
-  st.px=x; st.pz=z;
-  if(dist<2.5) st.ph+=dist*2.45;          /* stride-matched phase */
-  const inst=dt>0?Math.min(9,dist/dt):0;
-  st.speed+=(inst-st.speed)*Math.min(1,dt*7);
-  if(st.speed<.18){                        /* settle feet together */
-    const target=Math.round(st.ph/Math.PI)*Math.PI;
-    st.ph+=(target-st.ph)*Math.min(1,dt*8);
-  }
-  return st;
-}
-
 /* ---------------- per-frame step (existing worldStep chain) ---------------- */
 const _wMP=worldStep;
 worldStep=function(dt){
   _wMP(dt);
   if(!MP.active) return;
-  try{ sharedStep(dt); actStep(dt); rideStep(dt); collideLocal(dt);
-    if(MP.coop&&performance.now()<MP.coop.until&&MP.remotePresent){
-      /* coordinated anchor: each device places only its own character
-         on its side of the shared midpoint, facing the partner */
-      const dx=g.x-MP.coop.ax,dz=g.z-MP.coop.az,d=Math.hypot(dx,dz)||.001;
-      const half=MP.coop.dist/2,k=Math.min(1,dt*6);
-      if(MP.coop.type!=='holdhands'){
-        g.x+=(MP.coop.ax+dx/d*half-g.x)*k;
-        g.z+=(MP.coop.az+dz/d*half-g.z)*k;
-      }
-      g.rot+=da(g.rot,Math.atan2(MP.remote.x-g.x,MP.remote.z-g.z))*k;
-      g.v=0;
-    } else if(MP.coop) MP.coop=null;
-  }catch(e){}
+  try{ sharedStep(dt); actStep(dt); rideStep(dt); }catch(e){}
   /* send local movement at MP_UPDATE_HZ, only when changed (+1s heartbeat).
      After rideStep so the payload carries the corrected seat position. */
   MP.sendT+=dt;
   if(MP.sendT>=1/MP_UPDATE_HZ){
     MP.sendT=0;
     const p=localPayload();
-    const key=[p.x,p.z,p.rot,p.anim].join(',');
+    const key=[p.x,p.z,p.y,p.rot,p.anim].join(',');
     if(key!==MP.lastSent || performance.now()-(MP.lastSendAt||0)>1000){
       MP.lastSent=key; MP.lastSendAt=performance.now();
-      try{ if(!rtcSend({kind:'move',move:p})) MP.transport&&MP.transport.move(p); }catch(e){}
+      /* trust the direct link only while it is actually delivering */
+      try{ const direct=rtcSend({kind:'move',move:p});
+        if(!direct||performance.now()-(MP.rtcRecvAt||0)>2500) MP.transport&&MP.transport.move(p); }catch(e){}
     }
   }
-  /* interpolate remote character */
-  const R=MP.remote, Tg=MP.remoteTarget;
-  if(Tg){
-    /* extrapolate along the sender's actual velocity vector (from the
-       last two targets), not facing: diagonal/backward movement and
-       direction changes stay accurate for both characters */
-    const age=Math.min(.15,(performance.now()-(MP.remoteRecvAt||0))/1000);
-    let vx=0,vz=0;
-    if(MP.prevTarget&&Tg.seq!==MP.prevTarget.seq){
-      const tdt=Math.max(.03,Math.min(.5,(Tg.ts-MP.prevTarget.ts)/1000||.055));
-      vx=(Tg.x-MP.prevTarget.x)/tdt; vz=(Tg.z-MP.prevTarget.z)/tdt;
-      const sp=Math.hypot(vx,vz); if(sp>9){vx*=9/sp;vz*=9/sp;}
-      MP.prevTarget=Tg;
-    } else if(!MP.prevTarget) MP.prevTarget=Tg;
-    if(Tg.v<.15){vx=0;vz=0;}
-    const px=Tg.x+vx*age, pz=Tg.z+vz*age;
-    const dx=px-R.x, dz=pz-R.z;
-    if(Math.hypot(dx,dz)>8){ R.x=px; R.z=pz; R.rot=Tg.rot; }   // snap on teleport
-    else{
-      const k=1-Math.exp(-dt*13);          /* frame-rate independent */
-      R.x+=dx*k; R.z+=dz*k;
-      R.rot+=da(R.rot,Tg.rot)*(1-Math.exp(-dt*12));
-      if(Tg.v<.15&&Math.hypot(dx,dz)<.04){R.x=px;R.z=pz;}  /* clean stop */
+  /* interpolate the partner from buffered snapshots, slightly in the past */
+  const R=MP.remote, q=MP.snaps;
+  if(q&&q.length){
+    const delay=Math.max(90,Math.min(320,1000/MP_UPDATE_HZ+30+(MP.jit||0)*2));
+    const want=performance.now()-(MP.clockOff||0)-delay;
+    let i=q.length-1; while(i>0&&q[i].t>want) i--;
+    const a=q[i], b=q[i+1];
+    let x=a.x, z=a.z, y=a.y, rot=a.rot, v=a.v, anim=a.anim;
+    if(b){
+      /* after an idle gap, hold still until just before the next step */
+      const t0=Math.max(a.t,b.t-200), u=Math.max(0,Math.min(1,(want-t0)/Math.max(1,b.t-t0)));
+      x+=(b.x-a.x)*u; z+=(b.z-a.z)*u; y+=(b.y-a.y)*u; rot+=da(a.rot,b.rot)*u; v+=(b.v-a.v)*u;
+      if(u>.5) anim=b.anim;
+    } else if(q.length>1&&(a.anim==='walk'||a.anim==='run')){
+      /* short, capped prediction while the next packet is late */
+      const p=q[q.length-2], span=a.t-p.t, over=Math.max(0,Math.min(120,want-a.t))*(1-Math.max(0,Math.min(1,(want-a.t-120)/300)));
+      if(span>0&&span<250){ x+=(a.x-p.x)/span*over; z+=(a.z-p.z)/span*over; }
     }
-    R.y=Tg.y; R.v=Tg.v; R.anim=Tg.anim;
-    R.sit+=(((Tg.anim==='sit')?1:0)-R.sit)*Math.min(1,dt*5);
-    R.wave=Tg.anim==='wave'?Math.max(R.wave,.4):Math.max(0,R.wave-dt);
+    if(Math.hypot(x-R.x,z-R.z)>6){ R.x=x; R.z=z; R.rot=rot; }
+    else { const k=Math.min(1,dt*22); R.x+=(x-R.x)*k; R.z+=(z-R.z)*k; R.rot+=da(R.rot,rot)*Math.min(1,dt*16); }
+    R.y=y; R.v=v; R.anim=anim;
   }
   try{
-    PS.st=8; PS.play=false; PS.fol=false; PS.grow=1; PL.scale.setScalar(1.03);
-    const localSit=(g.sitOn||MP.blanket||MP.campJoin)?1:0;
-    const lg=trackGait('gaitLocal',g.x,g.z,dt);
-    lg.sitK+=(localSit-lg.sitK)*Math.min(1,dt*5);
-    const rg=trackGait('gaitRemote',R.x,R.z,dt);
-    rg.sitK+=(((R.anim==='sit')?1:0)-rg.sitK)*Math.min(1,dt*5);
-    const remotePose=(MP.remoteAct&&MP.remoteAct.pose)||'';
-    const lPose=localPose();
-    if(MP.character==='bini'){
-      PS.x=R.x; PS.z=R.z; PS.rot=R.rot; PS.v=rg.speed; PS.sit=rg.sitK; PS.wave=R.wave;
-      PL.visible=MP.remotePresent;
-      PL.position.set(R.x,(R.y!=null&&R.y>H(R.x,R.z)+.3)?R.y:H(R.x,R.z),R.z);
-      PL.rotation.set(0,R.rot,0);
-      charPose('pallav',rg.ph,rg.speed,rg.sitK,R.wave,remotePose);
-      girl.visible=true;
-      girl.position.set(g.x,(MP.ride&&MP.ride.seatY!=null)?MP.ride.seatY:H(g.x,g.z),g.z); girl.rotation.set(0,g.rot,0);
-      charPose('bini',lg.ph,lg.speed,lg.sitK,g.wave,lPose);
-    } else {
-      PS.x=g.x; PS.z=g.z; PS.rot=g.rot; PS.v=lg.speed; PS.sit=lg.sitK; PS.wave=g.wave;
-      PL.visible=true;
-      PL.position.set(g.x,(MP.ride&&MP.ride.seatY!=null)?MP.ride.seatY:H(g.x,g.z),g.z);
-      PL.rotation.set(0,g.rot,0);
-      charPose('pallav',lg.ph,lg.speed,lg.sitK,g.wave,lPose);
-      girl.visible=MP.remotePresent;
-      girl.position.set(R.x,(R.y!=null&&R.y>H(R.x,R.z)+.3)?R.y:H(R.x,R.z),R.z);
-      girl.rotation.set(0,R.rot,0);
-      charPose('bini',rg.ph,rg.speed,rg.sitK,R.wave,remotePose);
-    }
-    MP.debugGait={local:{ph:+lg.ph.toFixed(2),speed:+lg.speed.toFixed(2),sitK:+lg.sitK.toFixed(2)},
-      remote:{ph:+rg.ph.toFixed(2),speed:+rg.speed.toFixed(2),sitK:+rg.sitK.toFixed(2)},
-      blanket:MP.blanket,coop:MP.coop?MP.coop.type:null,
-      dist:MP.remotePresent?+Math.hypot(g.x-R.x,g.z-R.z).toFixed(2):null};
-  }catch(e){ MP.poseErr=String(e&&e.message||e); }
+    PS.st=8; PS.play=PS.play&&MP.active; PS.fol=false; PS.grow=1; PL.scale.setScalar(1.03); // Pallav AI parked
+    const P=MP.character==='bini'?R:g;
+    PS.x=P.x; PS.z=P.z; PS.rot=P.rot; PS.v=P.v;
+  }catch(e){ /* never break the render loop for multiplayer */ }
   try{ togetherPose(); }catch(e){}
 };
 
@@ -8709,16 +8383,11 @@ function togetherPose(){
     PB.position.y=-.60; PB.rotation.x=.18;
     const pp=bk.ph||0;
     pLL.rotation.x=-1.0+Math.sin(pp)*.46; pLR.rotation.x=-1.0+Math.sin(pp+Math.PI)*.46;
-    {const a=pLL.userData.knee,b=pLR.userData.knee;
-     if(a)a.rotation.x=.95+Math.sin(pp+1.2)*.4;
-     if(b)b.rotation.x=.95+Math.sin(pp+Math.PI+1.2)*.4;}
     pAL.rotation.x=-1.02; pAL.rotation.z=.16; pAR.rotation.x=-1.02; pAR.rotation.z=-.16;
     girl.visible=true; girl.position.set(bx,y+.68,bz); girl.rotation.y=bk.rot; girl.rotation.z=bk.lean||0;
     gb.position.y=-.37; gb.position.z=0; gb.rotation.x=.24;
     legL.rotation.x=-.52+Math.sin(t*2.1)*.06; legL.rotation.z=-.16;
     legR.rotation.x=-.52+Math.sin(t*2.1+1.4)*.06; legR.rotation.z=.16;
-    {const a=legL.userData.knee,b=legR.userData.knee;
-     if(a)a.rotation.x=.55; if(b)b.rotation.x=.55;}
     armL.rotation.x=-1.18; armL.rotation.z=.40;
     armR.rotation.x=-1.18; armR.rotation.z=-.40;
     /* cat in the middle seat, like solo */
@@ -8735,64 +8404,14 @@ function togetherPose(){
     girl.visible=true; girl.position.set(bs.x,bp.y+.18,bs.z); girl.rotation.y=br; girl.rotation.z=0;
     gb.position.y=0; gb.rotation.x=.04;
     legL.rotation.x=-.12; legR.rotation.x=-.12;
-    {const a=legL.userData.knee,b=legR.userData.knee;
-     if(a)a.rotation.x=.08; if(b)b.rotation.x=.08;}
     armL.rotation.x=-.58; armL.rotation.z=.38;
     armR.rotation.x=-.58; armR.rotation.z=-.38;
     PL.visible=true; PL.position.set(ps.x,bp.y+.18,ps.z); PL.rotation.y=br; PL.rotation.z=0;
     PB.position.y=0; PB.rotation.x=.04;
     pLL.rotation.x=-.12; pLR.rotation.x=-.12;
-    {const a=pLL.userData.knee,b=pLR.userData.knee;
-     if(a)a.rotation.x=.08; if(b)b.rotation.x=.08;}
     pAL.rotation.x=-.58; pAL.rotation.z=.38;
     pAR.rotation.x=-.58; pAR.rotation.z=-.38;
     return;
-  }
-  /* campfire together: first sitter seat A, joiner wider seat B */
-  const campId=MP.campJoin?MP.campJoin.id:(d.camp&&d.campId>=0?d.campId:-1);
-  if(campId>=0&&B.campfire&&MP.remotePresent&&(MP.campJoin||d.camp)){
-    const camp=B.campfire.list[campId]; if(!camp) return;
-    const A=camp.seatA;
-    const Bx=A.x+(camp.seatB.x-A.x)*1.3, Bz=A.z+(camp.seatB.z-A.z)*1.3;
-    const faceA=Math.atan2(camp.pos.x-A.x,camp.pos.z-A.z);
-    const faceB=Math.atan2(camp.pos.x-Bx,camp.pos.z-Bz);
-    const localSeat=MP.campJoin?{x:Bx,z:Bz,f:faceB}:{x:A.x,z:A.z,f:faceA};
-    const remoteSeat=MP.campJoin?{x:A.x,z:A.z,f:faceA}:{x:Bx,z:Bz,f:faceB};
-    const seatOf=ch=>ch===MP.character?localSeat:remoteSeat;
-    const sP=seatOf('pallav'), sB=seatOf('bini');
-    PL.visible=true; PL.position.set(sP.x,H(sP.x,sP.z)+.42,sP.z); PL.rotation.y=sP.f; PL.rotation.z=0;
-    PB.position.y=-.60; PB.rotation.x=.08;
-    pLL.rotation.x=-1.3; pLR.rotation.x=-1.3;
-    {const a=pLL.userData.knee,b=pLR.userData.knee;
-     if(a)a.rotation.x=1.28; if(b)b.rotation.x=1.32;}
-    pAL.rotation.x=-.7; pAL.rotation.z=.15; pAR.rotation.x=-.7; pAR.rotation.z=-.15;
-    girl.visible=true; girl.position.set(sB.x,H(sB.x,sB.z)+.40,sB.z); girl.rotation.y=sB.f; girl.rotation.z=0;
-    gb.position.y=-.37; gb.rotation.x=.12;
-    legL.rotation.x=-1.25; legL.rotation.z=-.12;
-    legR.rotation.x=-1.25; legR.rotation.z=.12;
-    {const a=legL.userData.knee,b=legR.userData.knee;
-     if(a)a.rotation.x=1.15; if(b)b.rotation.x=1.15;}
-    armL.rotation.x=-.75; armL.rotation.z=.2;
-    armR.rotation.x=-.75; armR.rotation.z=-.2;
-    return;
-  }
-  /* picnic blanket together: predefined seats by character, both
-     screens identical; either may stand independently (their seat
-     simply empties, partner pose/position untouched) */
-  const remoteBlanket=!!(d.blanket);
-  if(MP.blanket||remoteBlanket){
-    const place=(ch,seat)=>{
-      const y=H(seat.x,seat.z)+.035;   /* blanket surface height */
-      if(ch==='pallav'){
-        PL.visible=true; PL.position.set(seat.x,y,seat.z); PL.rotation.set(0,seat.f,0);
-        charPose('pallav',0,0,1,0,'');
-      }else{
-        girl.visible=true; girl.position.set(seat.x,y,seat.z); girl.rotation.set(0,seat.f,0);
-        charPose('bini',0,0,1,0,'');
-      }
-    };
-    if(MP.blanket) place(MP.character,blanketSeat(MP.character));
-    if(remoteBlanket) place(otherChar(MP.character),blanketSeat(otherChar(MP.character)));
   }
 }
 
@@ -8800,8 +8419,6 @@ function togetherPose(){
 MP.create=(character,room)=>startTogether('create',character,room||genCode());
 MP.join=(code,character)=>startTogether('join',character,code);
 MP.alone=playAlone;
-MP.coopStart=t=>startCoop(t);
-MP.blanketJoin=joinBlanket; MP.blanketSeat=blanketSeat;
 MP.state=()=>({active:MP.active,mode:MP.mode,character:MP.character,room:MP.room,
   remotePresent:MP.remotePresent,remoteChar:MP.remoteChar,
   local:{x:g.x,z:g.z,rot:g.rot,v:g.v},remote:Object.assign({},MP.remote),
@@ -8810,7 +8427,6 @@ MP.state=()=>({active:MP.active,mode:MP.mode,character:MP.character,room:MP.room
   girl:(typeof girl!=='undefined'&&girl)?{visible:girl.visible,x:girl.position.x,z:girl.position.z}:null,
   camYaw:(typeof cYaw!=='undefined'?cYaw:null),
   cat:{x:c.x,z:c.z,owner:MP.catOwner},env:envKey(),remoteAct:MP.remoteAct||null,ride:MP.ride,campJoin:MP.campJoin,lastNote:MP.lastNote||null,
-  gait:MP.debugGait||null,poseErr:MP.poseErr||null,blanket:MP.blanket,coop:MP.coop?MP.coop.type:null,
   rtc:MP.rtc?MP.rtc.connectionState:'none',
   rtcChan:MP.rtcChan?MP.rtcChan.readyState:'none',
   rtcSig:MP.rtc?MP.rtc.signalingState:'none',rtcIceState:MP.rtc?MP.rtc.iceConnectionState:'none',rtcLog:MP.rtcLog});
@@ -8825,6 +8441,512 @@ if(document.getElementById('intro')){
       if(!MP.mode) ui.style.display='flex'; }
   },300);
 }
+})();
+</script>
+<script>
+/* ================================================================
+   CHARACTER RIG + TOGETHER SYSTEM
+   One controller owns both bodies, locally and remotely. It runs
+   after every other worldStep layer and writes every animated joint
+   each frame, so older layers cannot leave half a pose behind.
+   - Legs: two-bone IK. The stride is driven by distance actually
+     travelled on screen, so feet plant and knees bend one way only.
+   - Sitting: fixed seats (blanket, old tree, bench, campfire logs).
+   - Together: one anchor table for every two-player activity.
+   - Ownership: each device moves only its own character.
+   ================================================================ */
+(()=>{
+'use strict';
+const B=window.BG,MP=window.MP;
+if(!B||!MP)return;
+const PL=B.PL,PS=B.PS,PB=PL.children[0];
+const [PHD,pAL,pAR,pLL,pLR]=PB.children.filter(o=>o.isGroup);
+const isGt=o=>o.isGroup&&o.rotation.order==='YXZ'&&o.children.length&&o.children[0].material&&o.children[0].material.color.getHex()===0xc98a4a;
+const gtr=scene.children.find(isGt)||PB.children.find(isGt);
+const sm=v=>v*v*(3-2*v),c01=v=>v<0?0:v>1?1:v,ease=(v,to,rate,dt)=>v+(to-v)*Math.min(1,dt*rate);
+const hyp=Math.hypot,ground=(x,z)=>window.BGground?window.BGground(x,z):H(x,z);
+
+/* ---------- geometry repairs (same shapes and colours) ---------- */
+/* knees are two cylinders; a small sphere closes the gap when bent */
+function kneeCap(leg,r,color){const k=leg.userData.knee;if(k)mk(S8,color,k,0,0,0,r,r,r)}
+kneeCap(legL,.037,SK);kneeCap(legR,.037,SK);
+kneeCap(pLL,.053,0x2c3444);kneeCap(pLR,.053,0x2c3444);
+for(const l of[pLL,pLR]){const k=l.userData.knee;if(k&&k.children[0])k.children[0].material=mat(0x2c3444)} /* shin matched the old thigh colour */
+/* glasses had no arms, so they read as floating: add temples to the ears */
+function bar(p,a,b,r,color){const A=new T.Vector3(...a),Z=new T.Vector3(...b),d=Z.clone().sub(A);
+ const m=mk(CY,color,p,0,0,0,r,d.length(),r);m.position.copy(A).addScaledVector(d,.5);
+ m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m}
+for(const s of[-1,1]){bar(PHD,[s*.11,.014,.18],[s*.17,.016,.115],.0065,0x222a33);
+ bar(PHD,[s*.17,.016,.115],[s*.19,.01,0],.0065,0x222a33)}
+
+/* ---------- body descriptions (index 0 = -x side, 1 = +x side) ---------- */
+function body(o){o.off=Math.atan2(o.shoeZ,o.shin);o.b=hyp(o.shin,o.shoeZ);o.L=o.a+o.b;
+ o.k={ph:0,amp:0,spd:0,lx:null,lz:0,sit:0,seat:null,wave:0,rot:0};return o}
+const BINI=body({id:'bini',root:girl,body:gb,head:head,legs:[legL,legR],arms:[armL,armR],
+ hip:.42,a:.21,shin:.205,shoeZ:.04,ankle:.04,scale:1,sx:.15,sy:1.14,arm:.42,
+ restZ:.36,R:.17,beta:.24,sit:{hip:.055,thigh:-1.53,knee:.06,ax:-1.02,az:.26},
+ chair:{lift:.06,thigh:-1.35,knee:1.3,ax:-.62,az:.34}});
+const PAL=body({id:'pallav',root:PL,body:PB,head:PHD,legs:[pLL.position.x<0?pLL:pLR,pLL.position.x<0?pLR:pLL],
+ arms:[pAL.position.x<0?pAL:pAR,pAL.position.x<0?pAR:pAL],
+ hip:.68,a:.34,shin:.335,shoeZ:.045,ankle:.046,scale:1.03,sx:.21,sy:1.2,arm:.43,
+ restZ:.1,R:.30,beta:.3,sit:{hip:.11,thigh:-1.75,knee:.55,ax:-.6,az:.08},
+ chair:{lift:.09,thigh:-1.35,knee:1.35,ax:-.6,az:.08}});
+const BODY={bini:BINI,pallav:PAL};
+
+/* ---------- seats ---------- */
+const rot2=(cx,cz,r,lx,lz)=>({x:cx+lx*Math.cos(r)+lz*Math.sin(r),z:cz-lx*Math.sin(r)+lz*Math.cos(r)});
+const BY=.3;/* blanket rotation */
+const seat=(p,face,h,chair)=>({x:p.x,z:p.z,face,h,chair});
+const FYs=Math.atan2(-B.TR.x,-B.TR.z);
+const SEATS=[
+ {id:'blanket',label:'on the blanket',at:BL,r:3.2,
+  bini:()=>seat(rot2(BL.x,BL.z,BY,-.48,-.2),BY,.012,false),
+  pallav:()=>seat(rot2(BL.x,BL.z,BY,.48,-.2),BY,.012,false)},
+ {id:'tree',label:'under the old tree',at:B.SEAT,r:1.7,
+  bini:()=>seat(rot2(B.SEAT.x,B.SEAT.z,FYs,.95,.05),FYs,0,false),
+  pallav:()=>seat(B.SEAT,FYs,0,false)},
+ {id:'bench',label:'on the bench',at:BN,r:1.3,
+  bini:()=>seat(rot2(BN.x,BN.z,.5,-.35,0),.5,.42,true),
+  pallav:()=>seat(rot2(BN.x,BN.z,.5,.35,0),.5,.42,true)}
+];
+(B.campfire?B.campfire.list:[]).forEach((cp,i)=>{
+ const A=cp.seatA,Bs={x:A.x+(cp.seatB.x-A.x)*1.3,z:A.z+(cp.seatB.z-A.z)*1.3};
+ const f=p=>Math.atan2(cp.pos.x-p.x,cp.pos.z-p.z);
+ SEATS.push({id:'camp'+i,label:'by the campfire',at:cp.pos,r:2.2,
+  bini:()=>seat(A,f(A),.44,true),pallav:()=>seat(Bs,f(Bs),.44,true)})});
+const seatDef=id=>SEATS.find(s=>s.id===id);
+function seatNear(x,z){let best=null,bd=1e9;for(const s of SEATS){const d=hyp(x-s.at.x,z-s.at.z);if(d<s.r&&d<bd){bd=d;best=s}}return best}
+/* the picnic basket sat in the middle of the seating area: move it to the back edge */
+const basket=scene.children.find(o=>o.isMesh&&Math.abs(o.position.x-(BL.x+.5))<.01&&Math.abs(o.position.z-(BL.z-.2))<.01);
+if(basket){const p=rot2(BL.x,BL.z,BY,0,-.72);basket.position.set(p.x,H(p.x,p.z)+.15,p.z);basket.rotation.y=BY}
+/* drape the blanket over the terrain instead of one flat plane */
+const blanket=scene.children.find(o=>o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===2.4&&o.geometry.parameters.height===1.8);
+if(blanket){const g2=new T.PlaneGeometry(2.4,1.8,16,12).rotateX(-Math.PI/2),p=g2.attributes.position;
+ for(let i=0;i<p.count;i++){const w=rot2(BL.x,BL.z,BY,p.getX(i),p.getZ(i));p.setY(i,H(w.x,w.z)-H(BL.x,BL.z))}
+ g2.computeVertexNormals();blanket.geometry.dispose();blanket.geometry=g2;blanket.position.y=H(BL.x,BL.z)+.035}
+
+/* ---------- arm helpers ---------- */
+const DOWN=new T.Vector3(0,-1,0),_v=new T.Vector3(),_v2=new T.Vector3();
+/* point an arm at a world position */
+function reach(C,i,wx,wy,wz,k){
+ const arm=C.arms[i];C.body.updateWorldMatrix(true,false);
+ _v.set(wx,wy,wz);C.body.worldToLocal(_v);_v.sub(arm.position).normalize();
+ const q=new T.Quaternion().setFromUnitVectors(DOWN,_v);arm.quaternion.slerp(q,k)}
+function shoulderW(C,i,out){C.root.updateMatrixWorld(true);return C.arms[i].getWorldPosition(out)}
+const nearArm=(C,x,z)=>((x-C.root.position.x)*Math.cos(C.root.rotation.y)-(z-C.root.position.z)*Math.sin(C.root.rotation.y))>0?1:0;
+
+/* ---------- the one pose function ---------- */
+/* st: {x,z,rot,y?, seat:null|seatObj, wave, ride:null|'bike'|'balloon'|'swing', lie} */
+function pose(C,st,dt){
+ const k=C.k;
+ if(k.lx===null){k.lx=st.x;k.lz=st.z}
+ let moved=hyp(st.x-k.lx,st.z-k.lz);k.lx=st.x;k.lz=st.z;
+ if(moved>1.2)moved=0;                       /* teleport, not a step */
+ k.spd=ease(k.spd,dt>0?moved/dt:0,12,dt);
+ const still=k.spd<.2;
+ /* sit only once arrived, so nobody glides in with legs out */
+ if(st.seat&&still&&hyp(st.x-st.seat.x,st.z-st.seat.z)<.14)k.seat=st.seat;
+ const sitting=!!(st.seat&&k.seat);
+ k.sit=c01(k.sit+(sitting?1:-1)*dt*1.9);
+ if(!st.seat&&k.sit===0)k.seat=null;
+ const s=k.seat?sm(k.sit):0;
+ const ride=st.ride;
+ const amp=ride?0:(k.amp=ease(k.amp,c01(k.spd/.6),10,dt))*(1-s);
+ const fast=c01((k.spd-1)/3.2),sprint=c01((k.spd-4.4)/2.4);
+ const beta=lerp(lerp(.62,C.beta,fast),C.beta*.75,sprint);
+ const R=C.R*lerp(.6,1,c01(k.spd/2.5));
+ if(moved>0&&!ride)k.ph=(k.ph+moved/(2*R/beta*C.scale))%1;
+ /* hip height: lowest at foot contact, so the planted leg can reach */
+ const full=C.ankle+C.L*.996,reachY=Math.sqrt(Math.max(.01,(C.L*.996)**2-R*R));
+ const breathe=Math.sin(t*1.55+(C===PAL?1:0))*.004;
+ let hipY=full-(C.L*.996-reachY)*amp*(.5+.5*Math.cos(k.ph*4*Math.PI))+breathe*(1-amp);
+ const legs=[];
+ for(let i=0;i<2;i++){
+  const u=(k.ph+i*.5)%1;let z,lift=0;
+  if(u<beta)z=R-2*R*u/beta;
+  else{const w=(u-beta)/(1-beta);z=-R+2*R*sm(w);lift=Math.sin(Math.PI*w)*(.05+.05*fast)*(C.a/.21)**.5}
+  z*=amp;lift*=amp;
+  const dy=hipY-C.ankle-lift;
+  const d=Math.max(Math.abs(C.a-C.b)+.01,Math.min(C.L*.9995,hyp(z,dy)));
+  const phi=Math.atan2(z,dy)+Math.acos(Math.max(-1,Math.min(1,(C.a*C.a+d*d-C.b*C.b)/(2*C.a*d))));
+  const bend=Math.PI-Math.acos(Math.max(-1,Math.min(1,(C.a*C.a+C.b*C.b-d*d)/(2*C.a*C.b))));
+  legs.push({thigh:-phi,knee:bend+C.off});
+ }
+ /* seated or riding targets, blended with a knee-up dip so feet clear the floor */
+ let lean=.05*amp+.07*fast*amp,pose0=null,h=0;
+ if(k.seat){pose0=k.seat.chair?C.chair:C.sit;h=k.seat.h;
+  const target=k.seat.chair?h+pose0.lift:h+pose0.hip;
+  hipY=lerp(hipY,target,s);
+  const arc=Math.sin(Math.PI*k.sit)*(k.seat.chair?.15:.6);
+  for(let i=0;i<2;i++){legs[i].thigh=lerp(legs[i].thigh,pose0.thigh+i*.03,s)-arc*.6;
+   legs[i].knee=lerp(legs[i].knee,pose0.knee+i*.04,s)+arc}
+  lean=lerp(lean,-.04,s)+Math.sin(Math.PI*k.sit)*.3;
+ }
+ if(ride==='bike'){const pp=(B.tandem&&B.tandem.bike.ph)||0;hipY=C.hip;lean=.2;
+  for(let i=0;i<2;i++){const w=C===PAL?Math.sin(pp+i*Math.PI):Math.sin(t*2.1+i*1.4)*.12;
+   legs[i].thigh=-1.0+w*.4;legs[i].knee=.95-w*.35}}
+ if(ride==='swing'){hipY=C.hip;for(const l of legs){l.thigh=-1.45;l.knee=1.1+Math.sin(t*1.74)*.3}}
+ if(ride==='balloon'){hipY=full;lean=.04}
+ if(st.lie){lean=0;hipY=full}
+ /* apply: root, body, legs */
+ const off=(ride==='bike'||ride==='swing')?0:hipY-C.hip;
+ C.root.position.set(st.x,(st.y!=null?st.y:ground(st.x,st.z)),st.z);
+ k.rot=st.rot;C.root.rotation.set(0,st.rot,0);
+ /* lean around the hips, not around the feet */
+ C.body.position.set(0,off+C.hip*(1-Math.cos(lean)),-C.hip*Math.sin(lean));
+ C.body.rotation.set(lean,0,0);
+ if(st.lie){C.body.rotation.x=-1.4;C.body.position.set(0,.16,.4)}
+ for(let i=0;i<2;i++){const leg=C.legs[i],kn=leg.userData.knee;
+  leg.scale.set(1,1,1);leg.rotation.set(legs[i].thigh-lean,0,0);
+  if(kn){kn.rotation.set(legs[i].knee,0,0);
+   const shoe=kn.children[1];
+   if(shoe)shoe.rotation.x=-(legs[i].thigh+legs[i].knee)*(k.seat&&!k.seat.chair?1-s*.8:1)}}
+ /* arms: relaxed, clear of the clothes, swinging against the legs */
+ const sw=Math.cos(k.ph*2*Math.PI)*(.38+.22*fast)*amp;
+ for(let i=0;i<2;i++){const side=i?1:-1,a=C.arms[i];
+  let ax=(i?-1:1)*sw,az=side*(C.restZ+breathe*2);
+  if(pose0){ax=lerp(ax,pose0.ax,s);az=lerp(az,side*pose0.az,s)}
+  if(ride==='bike'){ax=-1.05;az=side*(C===PAL?.16:-.3)}
+  if(ride==='swing'){ax=-.5;az=side*.45}
+  if(ride==='balloon'){ax=-.58;az=side*.38}
+  a.rotation.set(ax,0,az)}
+ k.wave=st.wave?c01(k.wave+dt*5):c01(k.wave-dt*4);
+ if(k.wave>0){const i=C===BINI?1:0,side=i?1:-1,a=C.arms[i];
+  a.rotation.x=lerp(a.rotation.x,0,k.wave);a.rotation.z=lerp(a.rotation.z,side*(2.4+Math.sin(t*10)*.3),k.wave)}
+ if(C===BINI){const p=1+.02*Math.sin(k.ph*4*Math.PI)*amp+.008*Math.sin(t*1.2);
+  /* seated: the skirt folds, so her upper body settles down onto it */
+  const D=k.seat&&!st.lie?s*(k.seat.chair?.08:.2):0;
+  C.body.position.y-=D;
+  for(const l of C.legs)l.position.y=C.hip+D;
+  dress.position.set(0,.78+D/2,0);dress.rotation.set(0,0,0);dress.scale.set(p+D*.6,(.75-D)/.75,p+D*.6)}
+ else{PHD.position.y=1.47}
+}
+function lookAt(C,x,z,dt,pitch){
+ const want=Math.max(-.8,Math.min(.8,da(C.root.rotation.y,Math.atan2(x-C.root.position.x,z-C.root.position.z))));
+ C.k.look=ease(C.k.look||0,want,4,dt);C.head.rotation.set(pitch||.02,C.k.look,0)}
+
+/* ================= Together: anchors and sync ================= */
+const ACT={
+ hug:     {icon:'🤗',name:'Hug',        type:'face',dist:.56,dur:5},
+ five:    {icon:'🙌',name:'High five',  type:'face',dist:.74,dur:2.4},
+ dance:   {icon:'💃',name:'Dance',      type:'face',dist:.74,dur:0},
+ flowers: {icon:'💐',name:'Give flowers',type:'face',dist:.86,dur:6},
+ photo:   {icon:'📸',name:'Photo pose', type:'side',dist:.68,dur:8},
+ hold:    {icon:'🤝',name:'Hold hands', type:'follow',dist:.64,dur:0},
+ umbrella:{icon:'☂️',name:'Share umbrella',type:'follow',dist:.66,dur:0},
+ tele:    {icon:'🔭',name:'Telescope together',type:'spot',dist:.72,dur:0,spot:{x:2,z:30}}
+};
+/* predefined relative positions. ax,az = centre, ar = heading.
+   face: Bini behind the centre looking along ar, Pallav opposite.
+   side / spot: Bini left, Pallav right, both looking along ar. */
+function anchors(a){
+ const d=ACT[a.k],fx=Math.sin(a.ar),fz=Math.cos(a.ar);
+ if(d.type==='face')return{bini:{x:a.ax-fx*d.dist/2,z:a.az-fz*d.dist/2,face:a.ar},
+  pallav:{x:a.ax+fx*d.dist/2,z:a.az+fz*d.dist/2,face:a.ar+Math.PI}};
+ const rx=fz,rz=-fx;
+ return{bini:{x:a.ax-rx*d.dist/2,z:a.az-rz*d.dist/2,face:a.ar},
+  pallav:{x:a.ax+rx*d.dist/2,z:a.az+rz*d.dist/2,face:a.ar}};
+}
+const TG={mine:null,theirs:null,theirAt:0,t:0,sendT:0,dead:{},ready:false,side:1};
+const me=()=>MP.character,you=()=>MP.character==='bini'?'pallav':'bini';
+const nm=c=>c==='bini'?'Bini':'Pallav';
+function send(a){MP.ixSend&&MP.ixSend(a)}
+function end(silent){const a=TG.mine;if(!a)return;TG.dead[a.id]=1;TG.mine=null;TG.ready=false;TG.t=0;
+ const bye={k:a.k,id:a.id,s:'end'};send(bye);setTimeout(()=>send(bye),350);setTimeout(()=>send(bye),900);
+ if(!silent)toast(ACT[a.k].name+' finished')}
+function ask(k){
+ if(!MP.active||!MP.remotePresent||TG.mine)return;
+ const d=ACT[k],R=MP.remote,b=me()==='bini'?g:R,p=me()==='bini'?R:g,dist=hyp(p.x-b.x,p.z-b.z);
+ if(dist>4){toast('Walk a little closer to '+nm(you())+' first');return}
+ const ux=(p.x-b.x)/(dist||1),uz=(p.z-b.z)/(dist||1);
+ let ax=(b.x+p.x)/2,az=(b.z+p.z)/2,ar=d.type==='face'?Math.atan2(ux,uz):Math.atan2(-uz,ux);
+ if(d.type==='spot'){if(hyp(g.x-d.spot.x,g.z-d.spot.z)>5){toast('Go to the telescope first');return}
+  ax=d.spot.x;az=d.spot.z-.9;ar=0}
+ if(d.type!=='follow'){const A=anchors({k,ax,az,ar});
+  for(const c of['bini','pallav']){const o={x:A[c].x,z:A[c].z};if(window.BGblk)window.BGblk(o,.3);
+   if(hyp(o.x-A[c].x,o.z-A[c].z)>.08){toast('Not enough room here, try an open spot');return}}}
+ g.sitOn=false;
+ TG.mine={k,id:me()+Date.now().toString(36),s:'ask',who:me(),ax:+ax.toFixed(2),az:+az.toFixed(2),ar:+ar.toFixed(3)};
+ TG.t=0;TG.ready=false;send(TG.mine);toast('Asked '+nm(you())+': '+d.name)}
+function accept(){const o=TG.theirs;if(!o||o.s!=='ask'||!ACT[o.k])return;
+ g.sitOn=false;TG.mine={k:o.k,id:o.id,s:'ok',who:o.who,ax:o.ax,az:o.az,ar:o.ar};TG.t=0;TG.ready=false;
+ const L=MP.remote,sx=Math.cos(L.rot),sz=-Math.sin(L.rot);
+ TG.side=((g.x-L.x)*sx+(g.z-L.z)*sz)<0?-1:1;send(TG.mine)}
+MP.ixRecv=m=>{
+ if(!m||!ACT[m.k]||typeof m.id!=='string')return;
+ if(m.s==='end'){TG.dead[m.id]=1;if(TG.theirs&&TG.theirs.id===m.id)TG.theirs=null;
+  if(TG.mine&&TG.mine.id===m.id){TG.mine=null;TG.ready=false;TG.t=0}return}
+ if(TG.dead[m.id])return;
+ TG.theirs=m;TG.theirAt=performance.now();
+ /* both asked at once: Pallav's request yields to Bini's */
+ if(TG.mine&&TG.mine.s==='ask'&&m.s==='ask'&&m.id!==TG.mine.id&&me()==='pallav'){TG.mine=null;accept()}
+};
+MP.ixReset=()=>{TG.mine=null;TG.theirs=null;TG.ready=false;TG.t=0};
+const inputNow=()=>!LOCK&&(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||Math.abs(joy.x)+Math.abs(joy.z)>.15);
+function walkTo(tx,tz,speed,dt,lead){
+ const dx=tx-g.x,dz=tz-g.z,d=hyp(dx,dz);
+ if(d<.015){g.x=tx;g.z=tz;return true}
+ const step=Math.min(d,Math.min(speed,lead!==undefined?lead+d*7+.1:d*4+.25)*dt);
+ g.x+=dx/d*step;g.z+=dz/d*step;
+ if(d>.1)g.rot+=da(g.rot,Math.atan2(dx,dz))*Math.min(1,dt*10);
+ g.v=step/Math.max(dt,.001);return d<.08}
+const turn=(r,dt)=>{g.rot+=da(g.rot,r)*Math.min(1,dt*8)};
+/* moves only the LOCAL character */
+function togetherMove(dt){
+ const a=TG.mine,o=TG.theirs,now=performance.now();
+ if(TG.theirs&&now-TG.theirAt>9000)TG.theirs=null;
+ if(!a)return;
+ if(!MP.remotePresent){end(true);return}
+ TG.sendT+=dt;if(TG.sendT>1){TG.sendT=0;send(a)}
+ const d=ACT[a.k],matched=o&&o.id===a.id&&(a.s==='ok'||o.s==='ok');
+ if(a.s==='ok'&&(!o||o.id!==a.id)){end(true);return}
+ if(!matched){TG.t+=dt;if(TG.t>15){toast('No answer this time');end(true)}else if(inputNow())end(true);return}
+ if(a.s==='ask'&&!TG.started){TG.started=a.id;TG.t=0;
+  const L=MP.remote;TG.side=((g.x-L.x)*Math.cos(L.rot)-(g.z-L.z)*Math.sin(L.rot))<0?-1:1}
+ const follower=d.type==='follow'&&a.who!==me();
+ if(inputNow()&&(d.type!=='follow'||follower)){end();return}
+ if(d.type==='follow'){
+  if(follower){const L=MP.remote,p=rot2(L.x,L.z,L.rot,TG.side*d.dist,0);
+   if(hyp(p.x-g.x,p.z-g.z)>5){end();return}
+   if(walkTo(p.x,p.z,Math.max(2.4,L.v+2.2),dt,L.v)){turn(L.rot,dt);g.v=L.v}}
+  TG.ready=hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+.3}
+ else{const A=anchors(a),mine=A[me()],other=A[you()];
+  if(walkTo(mine.x,mine.z,2,dt)){turn(mine.face,dt);g.v=0}
+  if(!TG.ready&&hyp(g.x-mine.x,g.z-mine.z)<.08&&hyp(MP.remote.x-other.x,MP.remote.z-other.z)<.18){TG.ready=true;TG.t=0}}
+ TG.t+=dt;
+ if(!TG.ready&&d.type!=='follow'&&TG.t>12){end(true);return}
+ if(TG.ready&&d.dur&&TG.t>d.dur)end(true)}
+
+/* ---------- props (made once) ---------- */
+const brolly=new T.Group();{mk(CY,0x6a4a30,brolly,0,0,0,.012,.95,.012);
+ const top=new T.Mesh(new T.ConeGeometry(.72,.22,12,1,true),new T.MeshLambertMaterial({color:0xe86a8a,side:T.DoubleSide}));top.position.y=.56;brolly.add(top);
+ mk(S8,0xfff6ee,brolly,0,.68,0,.03,.04,.03)}brolly.visible=false;scene.add(brolly);
+const posy=new T.Group();{for(let i=0;i<5;i++){const a=i*1.256;mk(CY,0x3f9a4a,posy,Math.cos(a)*.02,.06,Math.sin(a)*.02,.006,.14,.006);
+ mk(S8,[0xff8fb8,0xffd54f,0xd8b9f7,0xff6f9c,0xfffaf2][i],posy,Math.cos(a)*.045,.145,Math.sin(a)*.045,.033,.03,.033)}}posy.visible=false;scene.add(posy);
+let heartT=0,strum=false,lastActive='';
+/* partner-facing arm poses, identical on both screens */
+function togetherPose(a,dt){
+ const d=ACT[a.k],u=c01(TG.t/.6),k=sm(u),P=[BINI,PAL];
+ const bx=BINI.root.position.x,bz=BINI.root.position.z,px=PAL.root.position.x,pz=PAL.root.position.z;
+ const mx=(bx+px)/2,mz=(bz+pz)/2,my=(BINI.root.position.y+PAL.root.position.y)/2;
+ if(d.type==='face'||d.type==='side')lookAt(BINI,px,pz,dt),lookAt(PAL,bx,bz,dt);
+ if(a.k==='hug'){ /* hands go round the partner's sides, never through the torso */
+  for(const C of P){const O=C===BINI?PAL:BINI,r=O.root.rotation.y,w=C===BINI?.3:.27,y=my+(C===BINI?.98:1.12);
+   for(let i=0;i<2;i++){const s=O.root.position;const side=nearArm(C,s.x,s.z);
+    const rr=C.root.rotation.y,lx=(i?1:-1)*w,f=C===BINI?.5:.46;const q=rot2(C.root.position.x,C.root.position.z,rr,lx,f);
+    reach(C,i,q.x,y,q.z,k)}
+   C.head.rotation.z=(C===BINI?1:1)*.12*k}
+  heartT-=dt;if(heartT<0){heartT=.8;heart(false,mx,my+1.75,mz)}}
+ else if(a.k==='five'){const hit=c01((TG.t-.2)/.55),out=c01((TG.t-1.4)/.6),w=sm(hit)*(1-sm(out));
+  for(const C of P)reach(C,C===BINI?1:0,mx,my+1.38,mz,w);
+  if(TG.t>.75&&!TG.clap){TG.clap=true;tone('square',420,180,.07,.07);heart(false,mx,my+1.5,mz)}
+  if(TG.t<.3)TG.clap=false}
+ else if(a.k==='dance'){const beat=TG.t*3.2,sway=Math.sin(beat)*.07*k;
+  for(const C of P){C.root.position.x+=Math.cos(a.ar)*sway;C.root.position.z-=Math.sin(a.ar)*sway;
+   C.body.position.y+=Math.abs(Math.cos(beat))*.02*k}
+  for(let i=0;i<2;i++){const hx=mx+Math.cos(a.ar)*((i?1:-1)*.2+sway),hz=mz-Math.sin(a.ar)*((i?1:-1)*.2+sway),y=my+1.02+Math.sin(beat+i*3.14)*.08;
+   for(const C of P)reach(C,nearArm(C,hx,hz),hx,y,hz,k)}
+  heartT-=dt;if(heartT<0){heartT=1.4;heart(false,mx,my+1.9,mz)}}
+ else if(a.k==='flowers'){const give=a.who==='bini'?BINI:PAL,get=give===BINI?PAL:BINI,pass=sm(c01((TG.t-2)/1));
+  const gx=lerp(give.root.position.x,mx,.7),gz=lerp(give.root.position.z,mz,.7),
+   tx=lerp(mx,get.root.position.x,.55),tz=lerp(mz,get.root.position.z,.55),hx=lerp(gx,tx,pass),hz=lerp(gz,tz,pass),y=my+1.0;
+  reach(give,1,hx,y,hz,k*(1-pass));
+  for(let i=0;i<2;i++)reach(get,i,hx,y-.02,hz,k*pass);
+  posy.visible=true;posy.position.set(hx,y-.05,hz)}
+ else if(a.k==='photo'){BINI.head.rotation.set(0,0,-.12*k);PAL.head.rotation.set(0,0,.12*k);
+  for(const C of P){const i=C===BINI?0:1,a2=C.arms[i];a2.rotation.z=(i?1:-1)*lerp(Math.abs(a2.rotation.z),2.5,k);a2.rotation.x=-.2*k}}
+ else if(a.k==='tele'){for(const C of P){C.head.rotation.set(-.45*k,0,0);C.arms[C===BINI?1:0].rotation.x=-.9*k}}
+ else if(a.k==='hold'||a.k==='umbrella'){
+  const bi=nearArm(BINI,px,pz),pi=nearArm(PAL,bx,bz);
+  shoulderW(BINI,bi,_v);shoulderW(PAL,pi,_v2);
+  if(a.k==='hold'){const hx=(_v.x+_v2.x)/2,hz=(_v.z+_v2.z)/2,hy=(_v.y+_v2.y)/2-.36;
+   if(hyp(_v.x-_v2.x,_v.z-_v2.z)<.7){reach(BINI,bi,hx,hy,hz,k);reach(PAL,pi,hx,hy,hz,k)}}
+  else{const hx=mx+Math.sin(a.ar)*.34,hz=mz+Math.cos(a.ar)*.34,hy=my+1.08;reach(PAL,pi,hx,hy,hz,k);
+   brolly.visible=true;brolly.position.set(hx,hy+.42,hz);brolly.rotation.z=0}}
+}
+
+/* ---------- local state ---------- */
+const riding=()=>(B.tandem&&B.tandem.TD.st!=='parked')||(B.balloon&&B.balloon.st!=='parked');
+const campOn=()=>!!(B.campfire&&B.campfire.on());
+const swingY=()=>H(B.TR.x,B.TR.z)+.58;
+let holdSeat=null;
+/* the local seat this character is in, or heading to */
+function localSeat(dt){
+ const C=BODY[MP.active?me():'bini'];
+ if(MP.active&&MP.campJoin){return seatDef('camp'+MP.campJoin.id)[me()]()}
+ const busy=(B.swing&&B.swing.on)||(B.rest&&B.rest.on)||(B.LIE&&B.LIE.on)||I.st!==0||riding()||MP.ride;
+ if(busy){holdSeat=null;return null}
+ if(!MP.active&&campOn())return null;            /* solo campfire keeps its own staging */
+ if(g.sitOn){
+  if(!holdSeat){const d=seatNear(g.x,g.z);
+   holdSeat=d?Object.assign({id:d.id},d[C.id]()):{id:'ground',x:g.x,z:g.z,face:g.rot,h:0,chair:false}}
+  if(walkTo(holdSeat.x,holdSeat.z,1.8,dt)){turn(holdSeat.face,dt);g.v=0}
+  return holdSeat}
+ /* standing up: stay put until the legs are under the body again */
+ if(holdSeat){if(C.k.sit>.3&&C.k.seat){g.x=holdSeat.x;g.z=holdSeat.z;g.v=0}else holdSeat=null}
+ return null}
+
+/* ---------- soft personal space: only the local character is corrected ---------- */
+const prev={x:0,z:0};
+const MIN=.62;
+function keepApart(dt){
+ const R=MP.remote;
+ const moved=hyp(g.x-prev.x,g.z-prev.z);
+ const off=TG.mine&&TG.ready||TG.mine&&ACT[TG.mine.k].type!=='follow'||g.sitOn||MP.ride||MP.campJoin||I.st!==0;
+ if(!off&&MP.remotePresent){
+  let dx=g.x-R.x,dz=g.z-R.z,d=hyp(dx,dz);
+  if(d<MIN){
+   if(d<.001){dx=me()==='bini'?-1:1;dz=0;d=1}
+   const walking=inputNow()||moved>.005;
+   /* a walker is stopped/slid at the boundary; two idle bodies ease apart,
+      and only one device (the guest) does the easing */
+   const limit=walking?moved+dt*.9:(MP.isHost?0:dt*.6);
+   const fix=Math.min(MIN-d,limit);
+   g.x+=dx/d*fix;g.z+=dz/d*fix;
+   if(window.BGblk)window.BGblk(g,.32)}}
+ prev.x=g.x;prev.z=g.z}
+
+/* ---------- remote state ---------- */
+function remoteState(dt){
+ const R=MP.remote,d=MP.remoteAct||{},who=you();
+ const st={x:R.x,z:R.z,rot:R.rot,seat:null,wave:R.anim==='wave',ride:null};
+ const rr=(d.ride||'').split(':')[0];
+ if(rr){st.ride=rr;st.y=R.y;return st}
+ if(d.swing&&R.anim==='sit'){st.ride='swing';st.y=swingY();return st}
+ const C=BODY[who];
+ const sitting=R.anim==='sit'||(R.anim==='wave'&&C.k.seat&&hyp(R.x-C.k.seat.x,R.z-C.k.seat.z)<.2);
+ if(sitting){
+  let found=null;
+  for(const s of SEATS){const p=s[who]();if(hyp(R.x-p.x,R.z-p.z)<.45){found=Object.assign({id:s.id},p);break}}
+  st.seat=found||(R.v<.2?{id:'ground',x:R.x,z:R.z,face:R.rot,h:0,chair:false}:null)}
+ /* never draw the partner inside the local body (network lag) */
+ if(!st.seat&&!(TG.mine&&TG.ready)){const dx=st.x-g.x,dz=st.z-g.z,dd=hyp(dx,dz);
+  if(dd<MIN*.92&&dd>.001){st.x=g.x+dx/dd*MIN*.92;st.z=g.z+dz/dd*MIN*.92}}
+ return st}
+
+/* ---------- guitar at the old tree (multiplayer) ---------- */
+function guitar(){ if(!gtr)return;
+ const at=MP.active&&PAL.k.seat&&PAL.k.seat.id==='tree'&&PAL.k.sit>.9;
+ if(at!==strum){strum=at;
+  if(at){PB.add(gtr);gtr.position.set(0,.88,.22);gtr.rotation.set(.12,0,-1.25)}
+  else if(MP.active){scene.add(gtr);const lx=B.TR.x+Math.sin(FYs)*.62,lz=B.TR.z+Math.cos(FYs)*.62;
+   gtr.position.set(lx,H(lx,lz)+.28,lz);gtr.rotation.set(-.2,FYs,.08)}
+  PS.play=at}
+ if(at){PS.play=true;gtr.visible=true;const s=Math.sin(t*7);
+  PAL.arms[1].rotation.set(-.62,0,-.3);PAL.arms[0].rotation.set(-.7-.14*s,0,.33);
+  PHD.rotation.set(.22,0,0)}
+ else if(MP.active)PS.play=false}
+
+/* ---------- little activities the partner should see ---------- */
+function extras(C,st,dt,isLocal){
+ const d=MP.remoteAct||{},cat_=MP.catTarget;
+ const held=isLocal?(I.st>=3):!!(cat_&&cat_.held===C.id&&!MP.catOwner);
+ if(held){const p=rot2(st.x,st.z,st.rot,0,.34),y=C.root.position.y+C.body.position.y+(C===PAL?.66:.52);
+  C.arms[0].rotation.set(-1.05,0,.12);C.arms[1].rotation.set(-1.05,0,-.12);
+  cat.position.set(p.x,y,p.z);cat.rotation.set(0,st.rot,0);return}
+ const petting=isLocal?(I.st===1&&I.near):!!(cat_&&cat_.pet&&!MP.catOwner&&hyp(c.x-st.x,c.z-st.z)<1.2);
+ if(petting){C.body.rotation.x=.5;C.body.position.z=-C.hip*Math.sin(.5)*.9;
+  C.arms[1].rotation.set(-1.2+Math.sin(t*6.5)*.14,0,.05);C.head.rotation.x=.35}
+ if(!isLocal&&d.photo){C.arms[0].rotation.set(-1.5,0,.3);C.arms[1].rotation.set(-1.5,0,-.3)}
+ if(!isLocal&&d.tele){C.body.rotation.x=.14;C.head.rotation.x=-.4;C.arms[1].rotation.set(-1.1,0,0)}}
+
+/* ================= per-frame ================= */
+const fightOn=()=>!!(B.snowball&&B.snowball.state().fight);
+const xact=()=>!!(B.christmas&&B.christmas.state&&B.christmas.state().act);
+const bqBusy=()=>!!(B.bouquet&&B.bouquet.state().phase!=='idle');
+function step(dt){
+ posy.visible=false;brolly.visible=false;
+ if(MP.active){
+  togetherMove(dt);
+  const mySeat=localSeat(dt);
+  keepApart(dt);
+  const loc=BODY[me()],rem=BODY[you()];
+  const mr=MP.ride?MP.ride.type:(B.swing&&B.swing.on?'swing':null);
+  const lie=!!(B.LIE&&B.LIE.on)||!!(B.rest&&B.rest.on&&B.rest.k>.5);
+  const ls={x:g.x,z:g.z,rot:g.rot,seat:mySeat,wave:g.wave>0,ride:mr,lie};
+  if(mr)ls.y=mr==='swing'?swingY():(MP.ride.seatY!=null?MP.ride.seatY:ground(g.x,g.z));
+  loc.root.visible=true;pose(loc,ls,dt);
+  rem.root.visible=MP.remotePresent;
+  let rs=null;
+  if(MP.remotePresent){rs=remoteState(dt);pose(rem,rs,dt)}
+  /* heads */
+  if(loc===PAL){const near=rs&&hyp(rs.x-g.x,rs.z-g.z)<3;near&&g.v<.5?lookAt(PAL,rs.x,rs.z,dt):PHD.rotation.set(0,0,0)}
+  if(rs){const near=hyp(rs.x-g.x,rs.z-g.z)<3&&MP.remote.v<.5;
+   if(near)lookAt(rem,g.x,g.z,dt);else rem.head.rotation.set(0,0,0)}
+  extras(loc,ls,dt,true);if(rs)extras(rem,rs,dt,false);
+  guitar();
+  if(rs&&loc.k.seat&&rem.k.seat&&loc.k.seat.id===rem.k.seat.id&&loc.k.sit>.6&&rem.k.sit>.6&&I.st===0&&!(MP.catTarget&&MP.catTarget.held)){
+   const a=BINI.k.seat,b=PAL.k.seat,p=rot2((a.x+b.x)/2,(a.z+b.z)/2,a.face,0,a.chair?.8:.95);
+   c.x=p.x;c.z=p.z;c.rot=a.face+Math.PI;c.sit=1;c.y=0;cat.position.set(p.x,ground(p.x,p.z),p.z);cat.rotation.set(0,c.rot,0);
+   ct.rotation.set(-.18,0,0);ct.position.set(0,0,0);ct.scale.setScalar(1);
+   cl[0].rotation.x=cl[1].rotation.x=.55;cl[2].rotation.x=cl[3].rotation.x=-.55}
+  if(TG.mine&&TG.ready)togetherPose(TG.mine,dt);
+  else{head.rotation.z=0;PHD.rotation.z=0}
+  if(B.armFx)B.armFx();
+  return}
+ /* ---- solo ---- */
+ if(!riding()){
+  const special=I.st!==0||(B.swing&&B.swing.on)||(B.rest&&(B.rest.on||B.rest.k>.02))||(B.LIE&&(B.LIE.on||B.LIE.k>.02))||campOn()||xact()||bqBusy();
+  if(!special){
+   const s=localSeat(dt);
+   pose(BINI,{x:g.x,z:g.z,rot:g.rot,y:s?null:girl.position.y,seat:s,wave:g.wave>0&&!(B.armBusy&&B.armBusy()),ride:null},dt);
+   if(X.wv>.01){armR.rotation.set(lerp(0,-1.2,X.wv),0,lerp(BINI.restZ,.12,X.wv))}
+   if(X.toss>0)armR.rotation.x=-1.5+Math.sin((.5-X.toss)*12)*.5;
+  }else{BINI.k.lx=null;for(const l of BINI.legs)l.position.y=BINI.hip;if(campOn()||I.st!==0){BINI.k.sit=0;BINI.k.seat=null}
+   if(I.st!==0)for(const l of BINI.legs)if(l.userData.knee)l.userData.knee.rotation.x=0}
+  if(PL.visible&&PS.st!==0&&!(campOn()&&PS.st===5)&&!xact()&&!bqBusy()&&!(B.LIE&&B.LIE.on&&PS.st===5)){
+   let s=null;
+   if(PS.st===1)s={id:'tree',x:PS.x,z:PS.z,face:PS.rot,h:0,chair:false};
+   const playing=PS.play&&PS.st===1;
+   const keep=playing?PAL.arms.map(a=>a.rotation.clone()):null,hx=PHD.rotation.x,hy=PHD.rotation.y,hz=PHD.rotation.z;
+   pose(PAL,{x:PS.x,z:PS.z,rot:PS.rot,seat:s,wave:PS.wave>0&&!playing,ride:null},dt);
+   PHD.rotation.set(hx,hy,hz*.9);
+   if(playing&&PAL.k.sit>.8){PAL.arms.forEach((a,i)=>a.rotation.copy(keep[i]));PB.rotation.x=.1}
+   if(PS.st===4){const bi=nearArm(BINI,PS.x,PS.z),pi=nearArm(PAL,g.x,g.z);
+    shoulderW(BINI,bi,_v);shoulderW(PAL,pi,_v2);
+    if(hyp(_v.x-_v2.x,_v.z-_v2.z)<.7){const hx2=(_v.x+_v2.x)/2,hz2=(_v.z+_v2.z)/2,hy2=(_v.y+_v2.y)/2-.36;
+     reach(BINI,bi,hx2,hy2,hz2,1);reach(PAL,pi,hx2,hy2,hz2,1)}}
+  }else PAL.k.lx=null;
+ }else{for(const l of BINI.legs)l.position.y=BINI.hip;BINI.k.lx=PAL.k.lx=null;BINI.k.seat=PAL.k.seat=null;
+  for(const C of[BINI,PAL])for(const l of C.legs){const kn=l.userData.knee;if(kn)kn.rotation.x=B.tandem&&B.tandem.TD.st!=='parked'?.9:0}}
+ if(B.armFx)B.armFx();
+}
+const _w=worldStep;
+worldStep=dt=>{_w(dt);if(!started)return;try{step(dt);ui(dt)}catch(e){if(!window.__rigErr){window.__rigErr=e;console.error('rig',e)}}};
+
+/* ================= Together menu ================= */
+const css=document.createElement('style');
+css.textContent='#tgbox{position:fixed;left:calc(10px + env(safe-area-inset-left,0px));top:34%;z-index:455;display:none;flex-direction:column;gap:6px;align-items:flex-start;max-height:44vh}'+
+'#tgbox button{padding:9px 14px;border-radius:999px;border:1px solid #ffb3d1aa;background:rgba(90,18,60,.82);color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}'+
+'#tglist{display:none;flex-direction:column;gap:5px;overflow-y:auto;min-height:0}';
+document.head.appendChild(css);
+const box=document.createElement('div');box.id='tgbox';
+const mkb=(txt,fn,parent)=>{const b=document.createElement('button');b.textContent=txt;b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();fn();b.blur()};parent.appendChild(b);return b};
+let open=false;
+const invite=mkb('',()=>{if(invite.dataset.seat){const s=seatDef(invite.dataset.seat)[me()]();
+   if(invite.dataset.seat.startsWith('camp'))MP.campJoin={id:+invite.dataset.seat.slice(4)};
+   g.sitOn=true;holdSeat=Object.assign({id:invite.dataset.seat},s)}else accept()},box);
+const main=mkb('💞 Together',()=>{if(TG.mine){end();return}open=!open},box);
+const list=document.createElement('div');list.id='tglist';box.appendChild(list);
+for(const k in ACT)mkb(ACT[k].icon+' '+ACT[k].name,()=>{open=false;ask(k)},list);
+document.body.appendChild(box);
+let uiT=0;
+function ui(dt){
+ uiT+=dt;if(uiT<.2)return;uiT=0;
+ const show=MP.active&&MP.remotePresent&&!photo&&!MP.ride;
+ box.style.display=show?'flex':'none';if(!show)return;
+ const o=TG.theirs,incoming=o&&o.s==='ask'&&!TG.mine;
+ let label='',sid='';
+ if(incoming)label=ACT[o.k].icon+' Yes, '+ACT[o.k].name.toLowerCase()+' with '+nm(you());
+ else{const k=BODY[you()].k;
+  if(k.seat&&k.sit>.8&&k.seat.id!=='ground'&&!g.sitOn&&hyp(g.x-k.seat.x,g.z-k.seat.z)<7){sid=k.seat.id;label='🧺 Sit with '+nm(you())+' '+seatDef(sid).label}}
+ invite.style.display=label?'':'none';if(invite.textContent!==label)invite.textContent=label;invite.dataset.seat=sid;
+ const m=TG.mine?'✕ Stop '+ACT[TG.mine.k].name.toLowerCase():'💞 Together';
+ if(main.textContent!==m)main.textContent=m;
+ list.style.display=open&&!TG.mine?'flex':'none';
+}
+window.BG.together={ACT,anchors,ask,accept,end,state:()=>({mine:TG.mine,theirs:TG.theirs,ready:TG.ready,t:+TG.t.toFixed(2)}),
+ seats:SEATS,chars:BODY};
 })();
 </script>
 </body></html>
