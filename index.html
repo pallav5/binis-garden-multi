@@ -518,7 +518,8 @@ pose(dt);g.lookT-=dt;if(g.lookT<0){g.lookT=2+rnd()*3;g.look=[(rnd()-.5)*1.4,(rnd
 const gaze=!mov&&I.st==0&&g.idle>1.2&&Math.hypot(c.x-g.x,c.z-g.z)<4.5;if(gaze){GZ[0]=clamp(da(g.rot,Math.atan2(c.x-g.x,c.z-g.z)),-1.1,1.1);GZ[1]=.2}const tl=(mov||I.st)?Z2:(gaze?GZ:g.look);X.sm=lerp(X.sm,(gaze||c.pet>0||I.cb>.5)?1:0,Math.min(1,dt*4));mouth.scale.set(.025*(1+.9*X.sm),.012*(1+.6*X.sm),.01);mouth.position.y=-.07+.004*X.sm;head.rotation.y=lerp(head.rotation.y,tl[0],dt*3);head.rotation.x=lerp(head.rotation.x,(c.pet>0||I.cb>.5)?.35:tl[1],dt*3);
 girl.position.set(g.x,g.y,g.z);girl.rotation.y=g.rot;
 // cat
-const held=I.st>=3||(I.st==2&&I.ph==1);const tx=g.x+Math.sin(g.rot)*-1.1+Math.cos(g.rot)*.9,tz=g.z+Math.cos(g.rot)*-1.1-Math.sin(g.rot)*.9;let gx=tx,gz=tz;
+const held=I.st>=3||(I.st==2&&I.ph==1);const asPal=!!(window.MP&&window.MP.active&&window.MP.character==='pallav'),L=(!asPal||c.call>0)?g:(window.MP.remotePresent?window.MP.remote:null);
+const tx=L?L.x+Math.sin(L.rot)*-1.1+Math.cos(L.rot)*.9:c.x,tz=L?L.z+Math.cos(L.rot)*-1.1-Math.sin(L.rot)*.9:c.z;let gx=tx,gz=tz;
 if(mov&&c.mode!=2)c.mode=0;else if(!held&&c.mode==0&&g.idle>3&&c.idle>1&&rnd()<dt*.1){c.mode=1;c.tm=8}
 let near=null,nd=1e9;if(c.mode==1){c.tm-=dt;for(const b of bf){const d=Math.hypot(b.x-c.x,b.z-c.z);if(d<nd){nd=d;near=b}}if(near){gx=near.x;gz=near.z}if(c.tm<0)c.mode=0}
 if(c.mode==2){gx=X.tx;gz=X.tz}const dx=gx-c.x,dz=gz-c.z,d=Math.hypot(dx,dz),stop=c.mode==1?.45:(c.mode==2?.25:(mov?.6:.35));let cs=0;
@@ -4420,6 +4421,7 @@ function launch(from,x,y,z,tx,ty,tz){
  const b=balls.find(q=>!q.on)||balls[0];
  const dx=tx-x,dz=tz-z,dist=Math.hypot(dx,dz);
  const T=clampN(dist/7.5,.5,1.2);
+ if(from==='pallav')pThrowAnim=.45;else throwAnim=.45;
  b.on=true;b.from=from;b.life=4;
  b.x=x;b.y=y;b.z=z;
  b.vx=dx/T;b.vz=dz/T;b.vy=(ty-y+.5*GRAV*T*T)/T;
@@ -4445,7 +4447,11 @@ function endFight(sayLine){
 function hitReact(kind,x,y,z,from){
  puffAt(x,y,z,14,2.2,1.8);
  tone('sine',320,130,.16,.05);
- if(kind==='pallav'){
+ if(window.MP&&MP.active&&(kind==='pallav'||kind==='bini')){
+  react[kind]=.7;
+  for(let i=0;i<3;i++)heart(false,x,y+.5,z);
+  if(B.say)B.say(kind==='bini'?'Bini':'Pallav',(kind==='bini'?LINES_B:LINES_P)[lineI++%(kind==='bini'?LINES_B:LINES_P).length],2200);
+ }else if(kind==='pallav'){
   react.pallav=.7;
   for(let i=0;i<3;i++)heart(false,x,y+.5,z);
   if(from==='bini'){
@@ -4474,12 +4480,12 @@ function hitReact(kind,x,y,z,from){
 function collide(b){
  const{x,y,z}=b;
  if(PL&&PL.visible&&b.from!=='pallav'){
-  const gy=H(PS.x,PS.z);
-  if(Math.hypot(x-PS.x,z-PS.z)<.46&&y>gy+.15&&y<gy+1.78)return'pallav';
+  const p=PL.position,gy=H(p.x,p.z);
+  if(Math.hypot(x-p.x,z-p.z)<.46&&y>gy+.15&&y<gy+1.78)return'pallav';
  }
- if(b.from!=='bini'){
-  const gy=H(g.x,g.z);
-  if(Math.hypot(x-g.x,z-g.z)<.44&&y>gy+.15&&y<gy+1.72)return'bini';
+ if(b.from!=='bini'&&(!(window.MP&&MP.active)||MP.character==='bini'||MP.remotePresent)){
+  const p=girl.position,gy=H(p.x,p.z);
+  if(Math.hypot(x-p.x,z-p.z)<.44&&y>gy+.15&&y<gy+1.72)return'bini';
  }
  if(Math.hypot(x-c.x,z-c.z)<.36&&y<H(c.x,c.z)+.68&&y>H(c.x,c.z))return'cat';
  if(B.ducks)for(let i=0;i<B.ducks.list.length;i++){
@@ -4586,19 +4592,23 @@ const heldBall=new T.Mesh(ballGeo,ballMat);
 heldBall.visible=false;scene.add(heldBall);
 function handPos(){return{x:g.x+Math.sin(g.rot)*.3,
  y:H(g.x,g.z)+1.32,z:g.z+Math.cos(g.rot)*.3}}
+const iAmPal=()=>!!(window.MP&&MP.active&&MP.character==='pallav');
+const foe=()=>iAmPal()?girl:PL;
+const foeName=()=>iAmPal()?'Bini':'Pallav';
 function pallavInRange(){
- return !!(PL&&PL.visible&&PS&&Math.hypot(PS.x-g.x,PS.z-g.z)<=14.5);
+ const f=foe();
+ return !!(f&&f.visible&&(!(window.MP&&MP.active)||MP.remotePresent)&&Math.hypot(f.position.x-g.x,f.position.z-g.z)<=14.5);
 }
 function aimTarget(){
- if(aim.lock&&PL&&PL.visible&&PS)
-  return{x:PS.x,y:H(PS.x,PS.z)+1.05,z:PS.z};
+ if(aim.lock&&foe().visible){const p=foe().position;
+  return{x:p.x,y:H(p.x,p.z)+1.05,z:p.z}}
  return{x:aim.tx,y:H(aim.tx,aim.tz)+aim.height,z:aim.tz};
 }
 /* set target from a ground point; snaps/locks to Pallav when close */
 function setTarget(x,z,noSnap){
  if(!aim.on)return false;
- if(!noSnap&&pallavInRange()&&Math.hypot(x-PS.x,z-PS.z)<2.3){
-  aim.lock=true;aim.tx=PS.x;aim.tz=PS.z;aim.height=1.05;
+ if(!noSnap&&pallavInRange()&&Math.hypot(x-foe().position.x,z-foe().position.z)<2.3){
+  aim.lock=true;aim.tx=foe().position.x;aim.tz=foe().position.z;aim.height=1.05;
  }else{
   aim.lock=false;aim.height=.35;
   let dx=x-g.x,dz=z-g.z,d=Math.hypot(dx,dz);
@@ -4636,8 +4646,8 @@ function updateAimUI(){
  cbtn.style.display=show?'block':'none';
  ahint.style.display=show?'block':'none';
  sbtn.textContent=show?'🎯 THROW!':'❄️ Snowball';
- if(show)ahint.textContent=aim.lock?'🎯 Locked on Pallav — press THROW!':
-  pallavInRange()?'👆 Tap Pallav! (or tap anywhere) • then THROW':
+ if(show)ahint.textContent=aim.lock?'🎯 Locked on '+foeName()+' — press THROW!':
+  pallavInRange()?'👆 Tap '+foeName()+'! (or tap anywhere) • then THROW':
   '👆 Tap where to throw • then THROW';
 }
 function startAim(){
@@ -4663,7 +4673,6 @@ function endAim(throwIt){
   const from=(window.MP&&MP.active)?MP.character:'bini';
   launch(from,h.x,h.y,h.z,tg.x,tg.y,tg.z);
   if(window.MPEvent)MPEvent('snowball',{x:h.x,y:h.y,z:h.z,tx:tg.x,ty:tg.y,tz:tg.z});
-  throwAnim=.45;
   tone('sine',600,900,.12,.02);
   if(fight)fight.idle=0;
   return true;
@@ -4677,10 +4686,10 @@ function tapAt(clientX,clientY){
  if(!aim.on)return false;
  /* tap near Pallav on screen = lock on, even if ground point is off */
  if(pallavInRange()){
-  aimHit.set(PS.x,H(PS.x,PS.z)+1.0,PS.z).project(cam);
+  const fp=foe().position;aimHit.set(fp.x,H(fp.x,fp.z)+1.0,fp.z).project(cam);
   if(aimHit.z<1){
    const sx=(aimHit.x*.5+.5)*innerWidth,sy=(-aimHit.y*.5+.5)*innerHeight;
-   if(Math.hypot(clientX-sx,clientY-sy)<95)return setTarget(PS.x,PS.z);
+   if(Math.hypot(clientX-sx,clientY-sy)<95)return setTarget(fp.x,fp.z);
   }
  }
  aimNDC.set(clientX/innerWidth*2-1,-(clientY/innerHeight)*2+1);
@@ -4706,7 +4715,7 @@ function stepAim(dt){
     setTarget(aim.tx+(-sy*iz+cy*ix)*6.5*dt,
               aim.tz+(-cy*iz-sy*ix)*6.5*dt,true);
    }else{
-    if(aim.lock&&PL&&PL.visible){aim.tx=PS.x;aim.tz=PS.z;
+    if(aim.lock&&foe().visible){aim.tx=foe().position.x;aim.tz=foe().position.z;
      g.rot=Math.atan2(aim.tx-g.x,aim.tz-g.z);girl.rotation.y=g.rot}
     drawArc();
    }
@@ -4845,7 +4854,10 @@ function walkPose(dt){
 let fxDt=.016;
 function armFx(){const dt=fxDt;
  /* aim / throw arm */
- if(aim.on){
+ if(aim.on&&iAmPal()){
+  if(pAR){pAR.rotation.x=-2.7;pAR.rotation.z=-.3}
+  if(pAL){pAL.rotation.x=-.7;pAL.rotation.z=.5}
+ }else if(aim.on){
   armR.rotation.x=-2.55;armR.rotation.z=-.35;
   armL.rotation.x=-.85;armL.rotation.z=.55;
   gb.rotation.y=.28;gb.rotation.x=-.05;
@@ -7693,7 +7705,7 @@ $id('mpleave').onclick=async()=>{ MP.left=true; try{ await Promise.race([MP.tran
 /* ---------------- entering the garden ---------------- */
 function enterGarden(){
   if(MP.active) return;
-  MP.active=true; MP.mode='together'; MP.catOwner=!!MP.isHost; MP.envLast='';
+  MP.active=true; MP.mode='together'; MP.catOwner=MP.character==='bini'; MP.envLast='';
   if(!MP.isHost){ try{ rtcSetup(); }catch(e){} }
   try{ auto=false; }catch(e){}
   /* spawn local character; g is the local player */
@@ -7813,6 +7825,7 @@ function applyShared(path,d){
     const key=d.by+':'+d.seq;
     if(key===MP.lastEventKey) return; MP.lastEventKey=key;
     if(d.type==='catclaim'){ MP.catOwner=false; return; }
+    if(d.type==='catreturn'){ if(MP.character==='bini') MP.catOwner=true; return; }
     if(d.type==='ix'){ if(MP.ixRecv) MP.ixRecv(d); return; }
     MP.applyingEvent=true;
     const gx=g.x,gz=g.z,gr=g.rot;
@@ -7844,6 +7857,11 @@ function sharedStep(dt){
   }
   /* cat ownership: host owns until partner interacts */
   MP.catSendT+=dt;
+  /* Pallav only borrows the cat (pet, treat, call); hand it back to Bini after */
+  if(MP.catOwner&&MP.character==='pallav'&&MP.remotePresent){
+    MP.catIdle=(I.st===0&&c.call<=0&&c.mode!==2&&c.pet<=0)?(MP.catIdle||0)+dt:0;
+    if(MP.catIdle>3){ MP.catIdle=0; MP.catOwner=false; MP.catTarget=null; sendShared('event',{type:'catreturn'}); }
+  }
   if(MP.catOwner&&MP.catSendT>=1/6){
     MP.catSendT=0;
     sendShared('cat',{x:+c.x.toFixed(2),z:+c.z.toFixed(2),rot:+c.rot.toFixed(3),
@@ -8709,7 +8727,8 @@ function togetherMove(dt){
   if(follower){const L=MP.remote,p=rot2(L.x,L.z,L.rot,TG.side*d.dist,0);
    if(hyp(p.x-g.x,p.z-g.z)>5){end();return}
    if(walkTo(p.x,p.z,Math.max(2.4,L.v+2.2),dt,L.v)){turn(L.rot,dt);g.v=L.v}}
-  TG.ready=hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+.3}
+  /* the leader hears the follower late, so allow a longer gap on that side */
+  TG.ready=hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+(follower?.3:TG.ready?2:.3)}
  else{const A=anchors(a),mine=A[me()],other=A[you()];
   if(walkTo(mine.x,mine.z,2,dt)){turn(mine.face,dt);g.v=0}
   if(!TG.ready&&hyp(g.x-mine.x,g.z-mine.z)<.08&&hyp(MP.remote.x-other.x,MP.remote.z-other.z)<.18){TG.ready=true;TG.t=0}}
@@ -8807,6 +8826,7 @@ function keepApart(dt){
  prev.x=g.x;prev.z=g.z}
 
 /* ---------- remote state ---------- */
+const lead2={w:0,side:0,dist:.64};
 function remoteState(dt){
  const R=MP.remote,d=MP.remoteAct||{},who=you();
  const st={x:R.x,z:R.z,rot:R.rot,seat:null,wave:R.anim==='wave',ride:null};
@@ -8819,6 +8839,14 @@ function remoteState(dt){
   let found=null;
   for(const s of SEATS){const p=s[who]();if(hyp(R.x-p.x,R.z-p.z)<.45){found=Object.assign({id:s.id},p);break}}
   st.seat=found||(R.v<.2?{id:'ground',x:R.x,z:R.z,face:R.rot,h:0,chair:false}:null)}
+ /* leader's screen: draw the follower beside me, not where they were a moment ago */
+ const m=TG.mine,lead=!!(m&&TG.ready&&m.who===me()&&ACT[m.k].type==='follow');
+ if(lead){if(!lead2.side)lead2.side=((R.x-g.x)*Math.cos(g.rot)-(R.z-g.z)*Math.sin(g.rot))<0?-1:1}
+ else if(lead2.w<.01)lead2.side=0;
+ if(lead)lead2.dist=ACT[m.k].dist;
+ lead2.w+=((lead?1:0)-lead2.w)*Math.min(1,dt*5);
+ if(lead2.w>.01&&lead2.side){const p=rot2(g.x,g.z,g.rot,lead2.side*lead2.dist,0),w=lead2.w;
+  st.x=lerp(st.x,p.x,w);st.z=lerp(st.z,p.z,w);st.rot+=da(st.rot,g.rot)*w}
  /* never draw the partner inside the local body (network lag) */
  if(!st.seat&&!(TG.mine&&TG.ready)){const dx=st.x-g.x,dz=st.z-g.z,dd=hyp(dx,dz);
   if(dd<MIN*.92&&dd>.001){st.x=g.x+dx/dd*MIN*.92;st.z=g.z+dz/dd*MIN*.92}}
@@ -8926,6 +8954,9 @@ let open=false;
 const invite=mkb('',()=>{if(invite.dataset.seat){const s=seatDef(invite.dataset.seat)[me()]();
    if(invite.dataset.seat.startsWith('camp'))MP.campJoin={id:+invite.dataset.seat.slice(4)};
    g.sitOn=true;holdSeat=Object.assign({id:invite.dataset.seat},s)}else accept()},box);
+const quickH=mkb('🤝 Hold hands',()=>ask('hold'),box),quickU=mkb('☂️ Umbrella walk',()=>ask('umbrella'),box);
+const snowB=mkb('❄️ Snow fight',()=>{if(B.christmas&&!B.christmas.on())B.christmas.set(true);toast('Tap ❄️ Snowball, aim, then throw')},box);
+let told='';
 const main=mkb('💞 Together',()=>{if(TG.mine){end();return}open=!open},box);
 const list=document.createElement('div');list.id='tglist';box.appendChild(list);
 for(const k in ACT)mkb(ACT[k].icon+' '+ACT[k].name,()=>{open=false;ask(k)},list);
@@ -8944,6 +8975,11 @@ function ui(dt){
  const m=TG.mine?'✕ Stop '+ACT[TG.mine.k].name.toLowerCase():'💞 Together';
  if(main.textContent!==m)main.textContent=m;
  list.style.display=open&&!TG.mine?'flex':'none';
+ const near=!TG.mine&&!incoming&&!g.sitOn&&hyp(g.x-MP.remote.x,g.z-MP.remote.z)<3;
+ quickH.style.display=quickU.style.display=near&&!open?'':'none';
+ snowB.style.display=!TG.mine&&!open&&B.christmas&&!B.christmas.on()?'':'none';
+ if(TG.mine&&TG.ready&&ACT[TG.mine.k].type==='follow'&&told!==TG.mine.id){told=TG.mine.id;
+  toast(TG.mine.who===me()?'You lead, just walk':nm(you())+' leads. Move yourself to let go')}
 }
 window.BG.together={ACT,anchors,ask,accept,end,state:()=>({mine:TG.mine,theirs:TG.theirs,ready:TG.ready,t:+TG.t.toFixed(2)}),
  seats:SEATS,chars:BODY};
