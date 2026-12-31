@@ -504,6 +504,7 @@ stars.material.opacity=C.st;moon.material.opacity=C.moon;sun.material.opacity=C.
 ff.material.opacity=.3+.7*C.n;ff.material.size=.22+.18*C.n;U.t.value=t;U.g.value=C.n*.95;skyMat.uniforms.nn.value=C.n;skyFx(dt);gl.intensity=.75*C.n;haze.position.set(g.x,g.y+.5,g.z);
 // girl
 let ix=(LOCK?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x)+AIN.x,iz=(LOCK?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.z)+AIN.z;
+if(window.MPDrive)[ix,iz]=window.MPDrive(ix,iz);
 const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}const mov=started&&il>.08&&!(I.st==4||(I.st==2&&I.ph==1));if(mov&&(I.st==1||(I.st==2&&I.ph==0)))I.st=0;
 if(mov){g.sitOn=false;g.face=null;const sy=Math.sin(cYaw),cy=Math.cos(cYaw),dx=-sy*iz+cy*ix,dz=-cy*iz-sy*ix,sp=(keys.ShiftLeft&&I.cb<.5?7:4.2)*Math.min(1,il)*(I.cb>.3?.55:1);
 g.x+=dx*sp*dt;g.z+=dz*sp*dt;g.rot+=da(g.rot,Math.atan2(dx,dz))*Math.min(1,dt*10);g.v=lerp(g.v,sp,dt*8);g.idle=0}else{g.v=lerp(g.v,0,dt*10);g.idle+=dt;if(g.face!==null){g.rot+=da(g.rot,g.face)*Math.min(1,dt*6)}}
@@ -3008,6 +3009,7 @@ function tdStep(dt,inp){
    ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
    iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.z;
   }
+  if(window.MPDrive)[ix,iz]=window.MPDrive(ix,iz);
   const il=Math.hypot(ix,iz);
   if(il>1){ix/=il;iz/=il}
   const sy=Math.sin(cYaw),cy=Math.cos(cYaw);
@@ -3053,7 +3055,7 @@ function tdStep(dt,inp){
  }
  placeBike();
  let want='';
- if(started&&TD.st==='parked'&&Math.hypot(g.x-bike.x,g.z-bike.z)<3.4)
+ if(started&&TD.st==='parked'&&!(window.MP&&window.MP.ride)&&Math.hypot(g.x-bike.x,g.z-bike.z)<3.4)
   want=PG.met?'🚲 Ride bicycle (X)':'🚲 Bicycle (X)';
  else if(TD.st==='riding'||TD.st==='board')want='🚲 Get off (X)';
  if(btn.textContent!==want)btn.textContent=want;
@@ -5925,7 +5927,7 @@ function collect(){
   const d=(x,z)=>Math.hypot(g.x-x,g.z-z);
   const single=(id,near)=>{
    const e=el(id);if(!e||!near)return;
-   add(e.textContent.trim()||id,()=>{e.click();if(e.blur)e.blur()})};
+   if(e.textContent.trim())add(e.textContent.trim(),()=>{e.click();if(e.blur)e.blur()})};
   single('bbal',d(-6,24)<5.2);
   single('btandem',!!(window.BG&&window.BG.tandem&&window.BG.tandem.bike&&
    d(window.BG.tandem.bike.x,window.BG.tandem.bike.z)<3.4));
@@ -7859,7 +7861,7 @@ function sharedStep(dt){
   MP.catSendT+=dt;
   /* Pallav only borrows the cat (pet, treat, call); hand it back to Bini after */
   if(MP.catOwner&&MP.character==='pallav'&&MP.remotePresent){
-    MP.catIdle=(I.st===0&&c.call<=0&&c.mode!==2&&c.pet<=0)?(MP.catIdle||0)+dt:0;
+    MP.catIdle=(!MP.ride&&I.st===0&&c.call<=0&&c.mode!==2&&c.pet<=0)?(MP.catIdle||0)+dt:0;
     if(MP.catIdle>3){ MP.catIdle=0; MP.catOwner=false; MP.catTarget=null; sendShared('event',{type:'catreturn'}); }
   }
   if(MP.catOwner&&MP.catSendT>=1/6){
@@ -7888,6 +7890,7 @@ function actState(){
   try{ if(B.balloon){ s.balSt=B.balloon.st; const bs=B.balloonState(); s.bal=[bs.x,bs.y,bs.z,bs.rot]; } }catch(e){}
   try{ if(B.campfire){ s.camp=!!B.campfire.on()||!!MP.campJoin; s.campId=MP.campJoin?MP.campJoin.id:B.campfire.list.findIndex(c=>c.on()); } }catch(e){}
   s.ride=MP.ride?MP.ride.type+':'+MP.ride.role:'';
+  s.drv=window.MPDriveOut||null;
   try{ if(B.swing) s.swing=!!B.swing.on; }catch(e){}
   try{ if(B.telescope) s.tele=!!B.telescope.state().on; }catch(e){}
   try{ if(B.santa){ const st=B.santa.state(); s.santa=st.phase; s.outfit=!!st.outfit; s.wearing=!!st.wearing; } }catch(e){}
@@ -7927,7 +7930,7 @@ function applyAct(d){
 }
 function actStep(dt){
   const now=performance.now();
-  const fast=!!MP.ride||(window.BG&&((BG.tandem&&BG.tandem.TD.st!=='parked')||(BG.balloon&&BG.balloon.st!=='parked')));
+  const fast=!!MP.ride||!!window.MPDriveOut||(window.BG&&((BG.tandem&&BG.tandem.TD.st!=='parked')||(BG.balloon&&BG.balloon.st!=='parked')));
   if(now-(MP.actT||0)<(fast?55:250)) return; MP.actT=now;
   const s=actState(), key=JSON.stringify(s);
   if(key!==MP.actLast){ MP.actLast=key; sendShared('act',s); }
@@ -7996,8 +7999,19 @@ addEventListener('keydown',e=>{
 });
 function rideStep(dt){
   const B=window.BG||{}, d=MP.remoteAct||{};
+  /* partner just started a ride or sat by a fire: join at once (only on
+     the change, so getting off stays your choice) */
+  const rt0=remoteRideType(), camp0=(MP.remotePresent&&d.camp&&d.campId>=0)?d.campId:-1;
+  if(rt0&&MP.rideSeen!==rt0&&!MP.ride&&!localDriving()) joinRide();
+  MP.rideSeen=rt0;
+  if(camp0>=0&&MP.campSeen!==camp0&&!MP.campJoin&&!MP.ride&&!(B.campfire&&B.campfire.on())){
+    const cf=B.campfire&&B.campfire.list[camp0];
+    if(cf&&Math.hypot(g.x-cf.pos.x,g.z-cf.pos.z)<10) joinCamp();
+  }
+  MP.campSeen=camp0;
   /* driver role tracking */
   const drv=localDriving();
+  if(drv&&!MP.catOwner&&window.MPClaimCat) window.MPClaimCat();
   if(drv&&(!MP.ride||MP.ride.role!=='driver')) MP.ride={type:drv,role:'driver',seatY:null};
   if(!drv&&MP.ride&&MP.ride.role==='driver') MP.ride=null;
   if(MP.ride&&MP.ride.role==='driver'){
@@ -8673,9 +8687,9 @@ function end(silent){const a=TG.mine;if(!a)return;TG.dead[a.id]=1;TG.mine=null;T
  const bye={k:a.k,id:a.id,s:'end'};send(bye);setTimeout(()=>send(bye),350);setTimeout(()=>send(bye),900);
  if(!silent)toast(ACT[a.k].name+' finished')}
 function ask(k){
- if(!MP.active||!MP.remotePresent||TG.mine)return;
+ if(!MP.active||!MP.remotePresent||TG.mine||MP.ride)return;
  const d=ACT[k],R=MP.remote,b=me()==='bini'?g:R,p=me()==='bini'?R:g,dist=hyp(p.x-b.x,p.z-b.z);
- if(dist>4){toast('Walk a little closer to '+nm(you())+' first');return}
+ if(dist>8){toast('Walk a little closer to '+nm(you())+' first');return}
  const ux=(p.x-b.x)/(dist||1),uz=(p.z-b.z)/(dist||1);
  let ax=(b.x+p.x)/2,az=(b.z+p.z)/2,ar=d.type==='face'?Math.atan2(ux,uz):Math.atan2(-uz,ux);
  if(d.type==='spot'){if(hyp(g.x-d.spot.x,g.z-d.spot.z)>5){toast('Go to the telescope first');return}
@@ -8685,8 +8699,8 @@ function ask(k){
    if(hyp(o.x-A[c].x,o.z-A[c].z)>.08){toast('Not enough room here, try an open spot');return}}}
  g.sitOn=false;
  TG.mine={k,id:me()+Date.now().toString(36),s:'ask',who:me(),ax:+ax.toFixed(2),az:+az.toFixed(2),ar:+ar.toFixed(3)};
- TG.t=0;TG.ready=false;send(TG.mine);toast('Asked '+nm(you())+': '+d.name)}
-function accept(){const o=TG.theirs;if(!o||o.s!=='ask'||!ACT[o.k])return;
+ TG.t=0;TG.ready=false;send(TG.mine);toast(d.name)}
+function accept(){const o=TG.theirs;if(!o||o.s!=='ask'||!ACT[o.k]||MP.ride)return;
  g.sitOn=false;TG.mine={k:o.k,id:o.id,s:'ok',who:o.who,ax:o.ax,az:o.az,ar:o.ar};TG.t=0;TG.ready=false;
  const L=MP.remote,sx=Math.cos(L.rot),sz=-Math.sin(L.rot);
  TG.side=((g.x-L.x)*sx+(g.z-L.z)*sz)<0?-1:1;send(TG.mine)}
@@ -8697,10 +8711,29 @@ MP.ixRecv=m=>{
  if(TG.dead[m.id])return;
  TG.theirs=m;TG.theirAt=performance.now();
  /* both asked at once: Pallav's request yields to Bini's */
- if(TG.mine&&TG.mine.s==='ask'&&m.s==='ask'&&m.id!==TG.mine.id&&me()==='pallav'){TG.mine=null;accept()}
+ if(TG.mine&&TG.mine.s==='ask'&&m.s==='ask'&&m.id!==TG.mine.id){if(me()==='pallav'){TG.mine=null;accept()}return}
+ /* no asking: it starts as soon as either of you presses */
+ if(m.s==='ask'&&!(TG.mine&&TG.mine.id===m.id)){if(TG.mine)end(true);accept();if(TG.mine)toast(ACT[m.k].name+' with '+nm(you()))}
 };
 MP.ixReset=()=>{TG.mine=null;TG.theirs=null;TG.ready=false;TG.t=0};
 const inputNow=()=>!LOCK&&(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||Math.abs(joy.x)+Math.abs(joy.z)>.15);
+/* steering as a world direction, from this player's own camera */
+function ownDir(){
+ let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iz=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.z;
+ const l=hyp(ix,iz);if(l<.12)return null;if(l>1){ix/=l;iz/=l}
+ const sy=Math.sin(cYaw),cy=Math.cos(cYaw);
+ return[Math.round((-sy*iz+cy*ix)*10)/10,Math.round((-cy*iz-sy*ix)*10)/10]}
+const following=()=>!!(TG.mine&&ACT[TG.mine.k].type==='follow'&&TG.mine.who!==me());
+window.MPDrive=(ix,iz)=>{
+ if(!window.MP||!MP.active||!MP.remotePresent)return[ix,iz];
+ /* the follower's push goes to the leader instead of moving them away */
+ if(following())return[0,0];
+ const d=MP.remoteAct&&MP.remoteAct.drv;
+ const bike=MP.ride&&MP.ride.type==='bike'&&MP.ride.role==='driver';
+ if(!d||!(bike||(TG.mine&&ACT[TG.mine.k].type==='follow')))return[ix,iz];
+ const sy=Math.sin(cYaw),cy=Math.cos(cYaw);
+ ix+=cy*d[0]-sy*d[1];iz+=-sy*d[0]-cy*d[1];
+ const l=hyp(ix,iz);return l>1?[ix/l,iz/l]:[ix,iz]};
 function walkTo(tx,tz,speed,dt,lead){
  const dx=tx-g.x,dz=tz-g.z,d=hyp(dx,dz);
  if(d<.015){g.x=tx;g.z=tz;return true}
@@ -8714,18 +8747,18 @@ function togetherMove(dt){
  const a=TG.mine,o=TG.theirs,now=performance.now();
  if(TG.theirs&&now-TG.theirAt>9000)TG.theirs=null;
  if(!a)return;
- if(!MP.remotePresent){end(true);return}
+ if(!MP.remotePresent||MP.ride){end(true);return}
  TG.sendT+=dt;if(TG.sendT>1){TG.sendT=0;send(a)}
  const d=ACT[a.k],matched=o&&o.id===a.id&&(a.s==='ok'||o.s==='ok');
  if(a.s==='ok'&&(!o||o.id!==a.id)){end(true);return}
- if(!matched){TG.t+=dt;if(TG.t>15){toast('No answer this time');end(true)}else if(inputNow())end(true);return}
+ if(!matched){TG.t+=dt;if(TG.t>15){toast('No answer this time');end(true)}else if(inputNow()&&ACT[a.k].type!=='follow')end(true);return}
  if(a.s==='ask'&&!TG.started){TG.started=a.id;TG.t=0;
   const L=MP.remote;TG.side=((g.x-L.x)*Math.cos(L.rot)-(g.z-L.z)*Math.sin(L.rot))<0?-1:1}
  const follower=d.type==='follow'&&a.who!==me();
- if(inputNow()&&(d.type!=='follow'||follower)){end();return}
+ if(inputNow()&&d.type!=='follow'){end();return}
  if(d.type==='follow'){
   if(follower){const L=MP.remote,p=rot2(L.x,L.z,L.rot,TG.side*d.dist,0);
-   if(hyp(p.x-g.x,p.z-g.z)>5){end();return}
+   if(hyp(p.x-g.x,p.z-g.z)>10){end();return}
    if(walkTo(p.x,p.z,Math.max(2.4,L.v+2.2),dt,L.v)){turn(L.rot,dt);g.v=L.v}}
   /* the leader hears the follower late, so allow a longer gap on that side */
   TG.ready=hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+(follower?.3:TG.ready?2:.3)}
@@ -8884,6 +8917,7 @@ const xact=()=>!!(B.christmas&&B.christmas.state&&B.christmas.state().act);
 const bqBusy=()=>!!(B.bouquet&&B.bouquet.state().phase!=='idle');
 function step(dt){
  posy.visible=false;brolly.visible=false;
+ window.MPDriveOut=MP.active&&(following()||(MP.ride&&MP.ride.role==='pass'&&MP.ride.type==='bike'))?ownDir():null;
  if(MP.active){
   togetherMove(dt);
   const mySeat=localSeat(dt);
@@ -8956,7 +8990,7 @@ const invite=mkb('',()=>{if(invite.dataset.seat){const s=seatDef(invite.dataset.
    g.sitOn=true;holdSeat=Object.assign({id:invite.dataset.seat},s)}else accept()},box);
 const quickH=mkb('🤝 Hold hands',()=>ask('hold'),box),quickU=mkb('☂️ Umbrella walk',()=>ask('umbrella'),box);
 const snowB=mkb('❄️ Snow fight',()=>{if(B.christmas&&!B.christmas.on())B.christmas.set(true);toast('Tap ❄️ Snowball, aim, then throw')},box);
-let told='';
+let told='',satSeen='';
 const main=mkb('💞 Together',()=>{if(TG.mine){end();return}open=!open},box);
 const list=document.createElement('div');list.id='tglist';box.appendChild(list);
 for(const k in ACT)mkb(ACT[k].icon+' '+ACT[k].name,()=>{open=false;ask(k)},list);
@@ -8971,6 +9005,11 @@ function ui(dt){
  if(incoming)label=ACT[o.k].icon+' Yes, '+ACT[o.k].name.toLowerCase()+' with '+nm(you());
  else{const k=BODY[you()].k;
   if(k.seat&&k.sit>.8&&k.seat.id!=='ground'&&!g.sitOn&&hyp(g.x-k.seat.x,g.z-k.seat.z)<7){sid=k.seat.id;label='🧺 Sit with '+nm(you())+' '+seatDef(sid).label}}
+ /* partner just sat down nearby: sit with them at once */
+ const seatNow=MP.remote.anim==='sit'&&sid?sid:'';
+ if(MP.remote.anim!=='sit')satSeen='';
+ else if(seatNow&&satSeen!==seatNow){satSeen=seatNow;
+  if(!TG.mine&&!MP.campJoin&&!MP.ride&&I.st===0&&!ownDir()&&!seatNow.startsWith('camp')){invite.dataset.seat=seatNow;invite.click();label=''}}
  invite.style.display=label?'':'none';if(invite.textContent!==label)invite.textContent=label;invite.dataset.seat=sid;
  const m=TG.mine?'✕ Stop '+ACT[TG.mine.k].name.toLowerCase():'💞 Together';
  if(main.textContent!==m)main.textContent=m;
@@ -8979,7 +9018,7 @@ function ui(dt){
  quickH.style.display=quickU.style.display=near&&!open?'':'none';
  snowB.style.display=!TG.mine&&!open&&B.christmas&&!B.christmas.on()?'':'none';
  if(TG.mine&&TG.ready&&ACT[TG.mine.k].type==='follow'&&told!==TG.mine.id){told=TG.mine.id;
-  toast(TG.mine.who===me()?'You lead, just walk':nm(you())+' leads. Move yourself to let go')}
+  toast('Either of you can steer. Tap ✕ to stop')}
 }
 window.BG.together={ACT,anchors,ask,accept,end,state:()=>({mine:TG.mine,theirs:TG.theirs,ready:TG.ready,t:+TG.t.toFixed(2)}),
  seats:SEATS,chars:BODY};
