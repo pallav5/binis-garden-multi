@@ -8734,6 +8734,23 @@ window.MPDrive=(ix,iz)=>{
  const sy=Math.sin(cYaw),cy=Math.cos(cYaw);
  ix+=cy*d[0]-sy*d[1];iz+=-sy*d[0]-cy*d[1];
  const l=hyp(ix,iz);return l>1?[ix/l,iz/l]:[ix,iz]};
+/* where the follower goes: beside the leader, or tucked behind when that spot is inside a
+   house, the pond or the river. Both screens work it out the same way. */
+const isFree=(x,z,r)=>{if(!window.BGblk)return true;const o={x,z};window.BGblk(o,r);return hyp(o.x-x,o.z-z)<.015};
+function pairSlot(S,L,side,dist,dt){
+ const at=a=>({x:L.x+Math.sin(L.rot+a)*dist,z:L.z+Math.cos(L.rot+a)*dist});
+ const A=side*Math.PI/2,list=[A,side*2.1,side*2.6,Math.PI,-side*2.6,-side*2.1,-A,side,-side];
+ const ok=(a,r)=>{const p=at(a);return isFree(p.x,p.z,r)};
+ /* stay where we are unless blocked; go back to the side only once there is clear room */
+ let want=S.want!==undefined&&ok(S.want,.32)?S.want:null;
+ if(want===null||(want!==A&&ok(A,.5)))want=list.find(a=>ok(a,.32));
+ if(want===undefined)want=Math.PI;
+ S.want=want;
+ if(S.ang===undefined)S.ang=want;
+ const next=S.ang+da(S.ang,want)*Math.min(1,dt*7);
+ S.ang=ok(next,.32)?next:want;
+ return at(S.ang)}
+const fslot={},lslot={};
 function walkTo(tx,tz,speed,dt,lead){
  const dx=tx-g.x,dz=tz-g.z,d=hyp(dx,dz);
  if(d<.015){g.x=tx;g.z=tz;return true}
@@ -8757,13 +8774,26 @@ function togetherMove(dt){
  const follower=d.type==='follow'&&a.who!==me();
  if(inputNow()&&d.type!=='follow'){end();return}
  if(d.type==='follow'){
-  if(follower){const L=MP.remote,p=rot2(L.x,L.z,L.rot,TG.side*d.dist,0);
-   if(hyp(p.x-g.x,p.z-g.z)>10){end();return}
-   if(walkTo(p.x,p.z,Math.max(2.4,L.v+2.2),dt,L.v)){turn(L.rot,dt);g.v=L.v}}
+  if(follower){const L=MP.remote;
+   if(fslot.id!==a.id){fslot.id=a.id;fslot.on=false;fslot.stuck=0;fslot.want=fslot.ang=undefined}
+   const p=pairSlot(fslot,L,TG.side,d.dist,dt),far=hyp(p.x-g.x,p.z-g.z);
+   if(far>14){end();return}
+   if(far<.3)fslot.on=true;else if(far>2.5)fslot.on=false;
+   if(fslot.on){const k=Math.min(1,dt*14),nx=g.x+(p.x-g.x)*k,nz=g.z+(p.z-g.z)*k;
+    if(isFree(nx,nz,.3)){g.x=nx;g.z=nz}else{g.x=p.x;g.z=p.z}
+    turn(L.rot,dt);g.v=L.v}
+   else{if(walkTo(p.x,p.z,Math.max(2.4,L.v+2.2),dt,L.v)){turn(L.rot,dt);g.v=L.v}
+    /* a wall between us while joining: after a moment, step round to them */
+    fslot.stuck=far>.9?fslot.stuck+dt:0;
+    if(fslot.stuck>2.5){g.x=p.x;g.z=p.z;fslot.stuck=0}}}
   /* the leader hears the follower late, so allow a longer gap on that side */
-  TG.ready=hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+(follower?.3:TG.ready?2:.3)}
+  TG.ready=follower?hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+.3:hyp(MP.remote.x-g.x,MP.remote.z-g.z)<(TG.ready?9:d.dist+.3)}
  else{const A=anchors(a),mine=A[me()],other=A[you()];
   if(walkTo(mine.x,mine.z,2,dt)){turn(mine.face,dt);g.v=0}
+  /* a wall between me and my spot: after a moment, step round to it */
+  if(TG.sid!==a.id){TG.sid=a.id;TG.stuck=0}
+  const left=hyp(g.x-mine.x,g.z-mine.z);TG.stuck=left>.3?TG.stuck+dt:0;
+  if(TG.stuck>4){g.x=mine.x;g.z=mine.z;TG.stuck=0}
   if(!TG.ready&&hyp(g.x-mine.x,g.z-mine.z)<.08&&hyp(MP.remote.x-other.x,MP.remote.z-other.z)<.18){TG.ready=true;TG.t=0}}
  TG.t+=dt;
  if(!TG.ready&&d.type!=='follow'&&TG.t>12){end(true);return}
@@ -8813,7 +8843,7 @@ function togetherPose(a,dt){
   shoulderW(BINI,bi,_v);shoulderW(PAL,pi,_v2);
   if(a.k==='hold'){const hx=(_v.x+_v2.x)/2,hz=(_v.z+_v2.z)/2,hy=(_v.y+_v2.y)/2-.36;
    if(hyp(_v.x-_v2.x,_v.z-_v2.z)<.7){reach(BINI,bi,hx,hy,hz,k);reach(PAL,pi,hx,hy,hz,k)}}
-  else{const hx=mx+Math.sin(a.ar)*.34,hz=mz+Math.cos(a.ar)*.34,hy=my+1.08;reach(PAL,pi,hx,hy,hz,k);
+  else{const fr=(a.who==='bini'?BINI:PAL).root.rotation.y,hx=mx+Math.sin(fr)*.34,hz=mz+Math.cos(fr)*.34,hy=my+1.08;reach(PAL,pi,hx,hy,hz,k);
    brolly.visible=true;brolly.position.set(hx,hy+.42,hz);brolly.rotation.z=0}}
 }
 
@@ -8878,7 +8908,8 @@ function remoteState(dt){
  else if(lead2.w<.01)lead2.side=0;
  if(lead)lead2.dist=ACT[m.k].dist;
  lead2.w+=((lead?1:0)-lead2.w)*Math.min(1,dt*5);
- if(lead2.w>.01&&lead2.side){const p=rot2(g.x,g.z,g.rot,lead2.side*lead2.dist,0),w=lead2.w;
+ if(!lead){lslot.want=lslot.ang=undefined}
+ if(lead2.w>.01&&lead2.side){const p=pairSlot(lslot,g,lead2.side,lead2.dist,dt),w=lead2.w;
   st.x=lerp(st.x,p.x,w);st.z=lerp(st.z,p.z,w);st.rot+=da(st.rot,g.rot)*w}
  /* never draw the partner inside the local body (network lag) */
  if(!st.seat&&!(TG.mine&&TG.ready)){const dx=st.x-g.x,dz=st.z-g.z,dd=hyp(dx,dz);
