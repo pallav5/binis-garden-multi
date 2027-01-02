@@ -7795,6 +7795,9 @@ MP.ixSend=function(a){
   rtcSend({kind:'shared',path:'event',data}); /* and by Firebase, in case the direct link drops it */
   try{ MP.transport&&MP.transport.shared&&MP.transport.shared('event',data); }catch(e){}
 };
+/* position by both routes, used while walking linked */
+MP.pushMove=function(){ if(!MP.active) return; const m=localPayload();
+  rtcSend({kind:'move',move:m}); try{ MP.transport&&MP.transport.move&&MP.transport.move(m); }catch(e){} };
 window.MPClaimCat=function(){
   if(!MP.active) return;
   if(!MP.catOwner){ MP.catOwner=true; sendShared('event',{type:'catclaim'}); }
@@ -8684,9 +8687,12 @@ const me=()=>MP.character,you=()=>MP.character==='bini'?'pallav':'bini';
 const nm=c=>c==='bini'?'Bini':'Pallav';
 function send(a){MP.ixSend&&MP.ixSend(a)}
 /* the "still here" message runs on a timer, so a hidden window doesn't go silent */
-setInterval(()=>{if(window.MP&&MP.active&&TG.mine)send(TG.mine)},1000);
+setInterval(()=>{if(window.MP&&MP.active&&TG.mine){send(TG.mine);
+ if(ACT[TG.mine.k].type==='follow'&&MP.pushMove)MP.pushMove()}},1000);
 function end(silent){const a=TG.mine;if(!a)return;TG.dead[a.id]=1;TG.mine=null;TG.ready=false;TG.t=0;
- const bye={k:a.k,id:a.id,s:'end'};send(bye);setTimeout(()=>send(bye),350);setTimeout(()=>send(bye),900);
+ const bye={k:a.k,id:a.id,s:'end'};
+ /* the leader says where the follower was standing, in case their screen is behind */
+ if(ACT[a.k].type==='follow'&&a.who===me()&&lslot.at){bye.fx=+lslot.at.x.toFixed(2);bye.fz=+lslot.at.z.toFixed(2)}send(bye);setTimeout(()=>send(bye),350);setTimeout(()=>send(bye),900);
  if(!silent)toast(ACT[a.k].name+' finished')}
 function ask(k){
  if(!MP.active||!MP.remotePresent||TG.mine||MP.ride)return;
@@ -8709,7 +8715,11 @@ function accept(){const o=TG.theirs;if(!o||o.s!=='ask'||!ACT[o.k]||MP.ride)retur
 MP.ixRecv=m=>{
  if(!m||!ACT[m.k]||typeof m.id!=='string')return;
  if(m.s==='end'){TG.dead[m.id]=1;if(TG.theirs&&TG.theirs.id===m.id)TG.theirs=null;
-  if(TG.mine&&TG.mine.id===m.id){TG.mine=null;TG.ready=false;TG.t=0}return}
+  if(TG.mine&&TG.mine.id===m.id){
+   if(typeof m.fx==='number'&&typeof m.fz==='number'&&TG.mine.who!==me()){
+    if(hyp(g.x-m.fx,g.z-m.fz)>.5){g.x=m.fx;g.z=m.fz}
+    if(MP.pushMove)MP.pushMove()}
+   TG.mine=null;TG.ready=false;TG.t=0}return}
  if(TG.dead[m.id])return;
  if(m.seq<=(TG.seq[m.by]||0))return;TG.seq[m.by]=m.seq;
  TG.theirs=m;TG.theirAt=performance.now();
@@ -8913,8 +8923,8 @@ function remoteState(dt){
  else if(lead2.w<.01)lead2.side=0;
  if(lead)lead2.dist=ACT[m.k].dist;
  lead2.w+=((lead?1:0)-lead2.w)*Math.min(1,dt*5);
- if(!lead){lslot.want=lslot.ang=undefined}
- if(lead2.w>.01&&lead2.side){const p=pairSlot(lslot,g,lead2.side,lead2.dist,dt),w=lead2.w;
+ if(!lead){lslot.want=lslot.ang=undefined;if(!TG.mine)lslot.at=null}
+ if(lead2.w>.01&&lead2.side){const p=pairSlot(lslot,g,lead2.side,lead2.dist,dt),w=lead2.w;if(lead)lslot.at=p;
   st.x=lerp(st.x,p.x,w);st.z=lerp(st.z,p.z,w);st.rot+=da(st.rot,g.rot)*w}
  /* never draw the partner inside the local body (network lag) */
  if(!st.seat&&!(TG.mine&&TG.ready)){const dx=st.x-g.x,dz=st.z-g.z,dd=hyp(dx,dz);
