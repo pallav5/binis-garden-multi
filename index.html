@@ -7792,7 +7792,7 @@ window.MPEvent=function(type,data){
 MP.ixSend=function(a){
   if(!MP.active) return;
   const data=Object.assign({by:MP.character,seq:++MP.sharedSeq,ts:Date.now(),type:'ix'},a);
-  if(rtcSend({kind:'shared',path:'event',data})&&performance.now()-(MP.rtcRecvAt||0)<2500) return;
+  rtcSend({kind:'shared',path:'event',data}); /* and by Firebase, in case the direct link drops it */
   try{ MP.transport&&MP.transport.shared&&MP.transport.shared('event',data); }catch(e){}
 };
 window.MPClaimCat=function(){
@@ -8679,10 +8679,12 @@ function anchors(a){
  return{bini:{x:a.ax-rx*d.dist/2,z:a.az-rz*d.dist/2,face:a.ar},
   pallav:{x:a.ax+rx*d.dist/2,z:a.az+rz*d.dist/2,face:a.ar}};
 }
-const TG={mine:null,theirs:null,theirAt:0,t:0,sendT:0,dead:{},ready:false,side:1};
+const TG={mine:null,theirs:null,theirAt:0,t:0,sendT:0,dead:{},seq:{},ready:false,side:1};
 const me=()=>MP.character,you=()=>MP.character==='bini'?'pallav':'bini';
 const nm=c=>c==='bini'?'Bini':'Pallav';
 function send(a){MP.ixSend&&MP.ixSend(a)}
+/* the "still here" message runs on a timer, so a hidden window doesn't go silent */
+setInterval(()=>{if(window.MP&&MP.active&&TG.mine)send(TG.mine)},1000);
 function end(silent){const a=TG.mine;if(!a)return;TG.dead[a.id]=1;TG.mine=null;TG.ready=false;TG.t=0;
  const bye={k:a.k,id:a.id,s:'end'};send(bye);setTimeout(()=>send(bye),350);setTimeout(()=>send(bye),900);
  if(!silent)toast(ACT[a.k].name+' finished')}
@@ -8709,6 +8711,7 @@ MP.ixRecv=m=>{
  if(m.s==='end'){TG.dead[m.id]=1;if(TG.theirs&&TG.theirs.id===m.id)TG.theirs=null;
   if(TG.mine&&TG.mine.id===m.id){TG.mine=null;TG.ready=false;TG.t=0}return}
  if(TG.dead[m.id])return;
+ if(m.seq<=(TG.seq[m.by]||0))return;TG.seq[m.by]=m.seq;
  TG.theirs=m;TG.theirAt=performance.now();
  /* both asked at once: Pallav's request yields to Bini's */
  if(TG.mine&&TG.mine.s==='ask'&&m.s==='ask'&&m.id!==TG.mine.id){if(me()==='pallav'){TG.mine=null;accept()}return}
@@ -8762,23 +8765,25 @@ const turn=(r,dt)=>{g.rot+=da(g.rot,r)*Math.min(1,dt*8)};
 /* moves only the LOCAL character */
 function togetherMove(dt){
  const a=TG.mine,o=TG.theirs,now=performance.now();
- if(TG.theirs&&now-TG.theirAt>9000)TG.theirs=null;
+ if(TG.theirs&&now-TG.theirAt>60000)TG.theirs=null;
  if(!a)return;
  if(!MP.remotePresent||MP.ride){end(true);return}
- TG.sendT+=dt;if(TG.sendT>1){TG.sendT=0;send(a)}
  const d=ACT[a.k],matched=o&&o.id===a.id&&(a.s==='ok'||o.s==='ok');
- if(a.s==='ok'&&(!o||o.id!==a.id)){end(true);return}
- if(!matched){TG.t+=dt;if(TG.t>15){toast('No answer this time');end(true)}else if(inputNow()&&ACT[a.k].type!=='follow')end(true);return}
+ if(a.s==='ok'&&(!o||o.id!==a.id)){toast('Lost contact with '+nm(you())+"'s screen");end(true);return}
+ if(!matched){
+  if(TG.met===a.id){toast('Lost contact with '+nm(you())+"'s screen");end(true);return}
+  TG.t+=dt;if(TG.t>15){toast(nm(you())+"'s screen didn't answer. Check it is open, awake and has the new file");end(true)}else if(inputNow()&&ACT[a.k].type!=='follow')end(true);return}
+ TG.met=a.id;
  if(a.s==='ask'&&!TG.started){TG.started=a.id;TG.t=0;
   const L=MP.remote;TG.side=((g.x-L.x)*Math.cos(L.rot)-(g.z-L.z)*Math.sin(L.rot))<0?-1:1}
  const follower=d.type==='follow'&&a.who!==me();
  if(inputNow()&&d.type!=='follow'){end();return}
  if(d.type==='follow'){
   if(follower){const L=MP.remote;
-   if(fslot.id!==a.id){fslot.id=a.id;fslot.on=false;fslot.stuck=0;fslot.want=fslot.ang=undefined}
+   if(fslot.id!==a.id){fslot.id=a.id;fslot.on=false;fslot.joined=false;fslot.stuck=0;fslot.want=fslot.ang=undefined}
    const p=pairSlot(fslot,L,TG.side,d.dist,dt),far=hyp(p.x-g.x,p.z-g.z);
-   if(far>14){end();return}
-   if(far<.3)fslot.on=true;else if(far>2.5)fslot.on=false;
+   if(far>6&&fslot.on!==undefined&&fslot.joined){g.x=p.x;g.z=p.z;fslot.on=true}
+   if(far<.3)fslot.on=fslot.joined=true;else if(far>2.5)fslot.on=false;
    if(fslot.on){const k=Math.min(1,dt*14),nx=g.x+(p.x-g.x)*k,nz=g.z+(p.z-g.z)*k;
     if(isFree(nx,nz,.3)){g.x=nx;g.z=nz}else{g.x=p.x;g.z=p.z}
     turn(L.rot,dt);g.v=L.v}
@@ -8787,7 +8792,7 @@ function togetherMove(dt){
     fslot.stuck=far>.9?fslot.stuck+dt:0;
     if(fslot.stuck>2.5){g.x=p.x;g.z=p.z;fslot.stuck=0}}}
   /* the leader hears the follower late, so allow a longer gap on that side */
-  TG.ready=follower?hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+.3:hyp(MP.remote.x-g.x,MP.remote.z-g.z)<(TG.ready?9:d.dist+.3)}
+  TG.ready=follower?hyp(MP.remote.x-g.x,MP.remote.z-g.z)<d.dist+.3:hyp(MP.remote.x-g.x,MP.remote.z-g.z)<(TG.ready?1e9:d.dist+.3)}
  else{const A=anchors(a),mine=A[me()],other=A[you()];
   if(walkTo(mine.x,mine.z,2,dt)){turn(mine.face,dt);g.v=0}
   /* a wall between me and my spot: after a moment, step round to it */
